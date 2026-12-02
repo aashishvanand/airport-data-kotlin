@@ -55,12 +55,16 @@ internal object DoubleOrEmptySerializer : KSerializer<Double?> {
  * Represents an airport with all associated data.
  *
  * @property iata 3-letter IATA code (e.g., "SIN")
- * @property icao 4-letter ICAO code (e.g., "WSSS")
+ * @property icao 4-letter ICAO code (e.g., "WSSS"); empty when unknown
+ * @property faaCode FAA location identifier for US airports whose FAA code is not a 4-character ICAO code (e.g., "80F"); empty otherwise
  * @property time Timezone identifier (e.g., "Asia/Singapore")
- * @property utc UTC offset (can be fractional, e.g., 5.5)
+ * @property utc UTC offset (can be fractional, e.g., 5.5). A July snapshot that ignores daylight saving time;
+ *   use [AirportData.getUtcOffset] for the offset at a given moment.
  * @property countryCode 2-letter ISO country code (e.g., "SG")
  * @property continent 2-letter continent code (AS, EU, NA, SA, AF, OC, AN)
  * @property airport Full airport name
+ * @property city City or municipality served (e.g., "New York"); empty when unknown
+ * @property cityCode IATA city/metro area code (e.g., "NYC" for JFK, LGA and EWR); empty when unknown
  * @property latitude Latitude coordinate
  * @property longitude Longitude coordinate
  * @property elevationFt Elevation in feet (null if not available)
@@ -77,6 +81,8 @@ internal object DoubleOrEmptySerializer : KSerializer<Double?> {
 data class Airport(
     val iata: String = "",
     val icao: String = "",
+    @SerialName("faa_code")
+    val faaCode: String = "",
     val time: String = "",
     @Serializable(with = DoubleOrEmptySerializer::class)
     val utc: Double? = null,
@@ -84,6 +90,9 @@ data class Airport(
     val countryCode: String = "",
     val continent: String = "",
     val airport: String = "",
+    val city: String = "",
+    @SerialName("city_code")
+    val cityCode: String = "",
     val latitude: Double = 0.0,
     val longitude: Double = 0.0,
     @SerialName("elevation_ft")

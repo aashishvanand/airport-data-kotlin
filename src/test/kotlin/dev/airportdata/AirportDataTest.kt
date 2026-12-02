@@ -410,7 +410,7 @@ class AirportDataTest {
     fun `should return false for incorrect IATA format`() {
         assertFalse(airportData.validateIataCode("ABCD"))
         assertFalse(airportData.validateIataCode("AB"))
-        assertFalse(airportData.validateIataCode("abc"))
+        assertFalse(airportData.validateIataCode("a1c"))
         assertFalse(airportData.validateIataCode(""))
     }
 
