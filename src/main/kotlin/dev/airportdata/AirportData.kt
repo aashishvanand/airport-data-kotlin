@@ -708,7 +708,7 @@ class AirportData {
         val airport = resolveAirport(code)
             ?: throw AirportDataException("Airport not found for code: $code")
         return try {
-            ZoneId.of(airport.time)
+            ZoneId.of(LEGACY_TIMEZONES[airport.time] ?: airport.time)
         } catch (e: DateTimeException) {
             throw AirportDataException("Unknown time zone '${airport.time}' for airport $code")
         }

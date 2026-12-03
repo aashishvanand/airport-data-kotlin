@@ -168,6 +168,37 @@ internal class SearchIndex(private val airports: List<Airport>) {
         val matchedCityCodes = LinkedHashSet<String>(CITY_ALIASES[q] ?: emptyList())
         val scored = ArrayList<Scored>()
 
+        // Multi-word typos ("john f kenedy"): every query word must match some name word,
+        // as a prefix (0 edits) or within the word's own typo budget, and the summed edits
+        // must stay within the whole query's budget.
+        val tokenDistances = HashMap<Pair<String, String>, Int>()
+        fun tokenDistance(token: String, target: String): Int = tokenDistances.getOrPut(token to target) {
+            if (target.startsWith(token)) {
+                0
+            } else {
+                val budget = when {
+                    token.length >= 8 -> 2
+                    token.length >= 4 -> 1
+                    else -> 0
+                }
+                val d = boundedEditDistance(token, target, budget)
+                if (d > budget) maxEdits + 1 else d
+            }
+        }
+        fun multiTokenDistance(nameTokens: List<String>): Int {
+            var total = 0
+            for (t in qTokens) {
+                var best = maxEdits + 1
+                for (n in nameTokens) {
+                    best = min(best, tokenDistance(t, n))
+                    if (best == 0) break
+                }
+                total += best
+                if (total > maxEdits) return maxEdits + 1
+            }
+            return total
+        }
+
         for (i in airports.indices) {
             val a = airports[i]
             if (!passes(a)) continue
@@ -202,10 +233,14 @@ internal class SearchIndex(private val airports: List<Airport>) {
                 options.fuzzy && maxEdits > 0 -> {
                     var best = maxEdits + 1
                     if (hasCity) best = boundedEditDistance(q, key.city, maxEdits)
-                    if (best > maxEdits && qTokens.size == 1) {
-                        for (token in key.nameTokens) {
-                            best = min(best, boundedEditDistance(q, token, maxEdits))
-                            if (best == 1) break
+                    if (best > maxEdits) {
+                        if (qTokens.size == 1) {
+                            for (token in key.nameTokens) {
+                                best = min(best, boundedEditDistance(q, token, maxEdits))
+                                if (best == 1) break
+                            }
+                        } else {
+                            best = min(best, multiTokenDistance(key.nameTokens))
                         }
                     }
                     if (best <= maxEdits) {
@@ -282,3 +317,41 @@ internal class SearchIndex(private val airports: List<Airport>) {
         }
     }
 }
+
+/**
+ * Retired IANA zone names and their current names. Some time zone databases leave out
+ * the backward-compatible aliases, so these are resolved before [java.time.ZoneId.of].
+ */
+internal val LEGACY_TIMEZONES: Map<String, String> = mapOf(
+    "America/Godthab" to "America/Nuuk",
+    "America/Pangnirtung" to "America/Iqaluit",
+    "America/Rainy_River" to "America/Winnipeg",
+    "America/Thunder_Bay" to "America/Toronto",
+    "America/Nipigon" to "America/Toronto",
+    "America/Yellowknife" to "America/Edmonton",
+    "America/Montreal" to "America/Toronto",
+    "America/Santa_Isabel" to "America/Tijuana",
+    "America/Buenos_Aires" to "America/Argentina/Buenos_Aires",
+    "America/Indianapolis" to "America/Indiana/Indianapolis",
+    "Europe/Kiev" to "Europe/Kyiv",
+    "Europe/Uzhgorod" to "Europe/Kyiv",
+    "Europe/Zaporozhye" to "Europe/Kyiv",
+    "Asia/Calcutta" to "Asia/Kolkata",
+    "Asia/Katmandu" to "Asia/Kathmandu",
+    "Asia/Rangoon" to "Asia/Yangon",
+    "Asia/Saigon" to "Asia/Ho_Chi_Minh",
+    "Asia/Dacca" to "Asia/Dhaka",
+    "Asia/Thimbu" to "Asia/Thimphu",
+    "Asia/Ulan_Bator" to "Asia/Ulaanbaatar",
+    "Asia/Choibalsan" to "Asia/Ulaanbaatar",
+    "Asia/Chongqing" to "Asia/Shanghai",
+    "Asia/Harbin" to "Asia/Shanghai",
+    "Asia/Kashgar" to "Asia/Urumqi",
+    "Atlantic/Faeroe" to "Atlantic/Faroe",
+    "Australia/Currie" to "Australia/Hobart",
+    "Pacific/Enderbury" to "Pacific/Kanton",
+    "Pacific/Johnston" to "Pacific/Honolulu",
+    "Pacific/Ponape" to "Pacific/Pohnpei",
+    "Pacific/Truk" to "Pacific/Chuuk",
+    "Africa/Asmera" to "Africa/Asmara",
+)

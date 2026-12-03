@@ -185,4 +185,32 @@ class JsParityTest {
         assertEquals("09:00 JST", airportData.formatAirportTime("NRT", nrt, pattern = "HH:mm z"))
         assertEquals("10/11/2026", airportData.formatAirportTime("NRT", nrt, Locale.UK, FormatStyle.SHORT, null))
     }
+
+    @Test
+    fun searchMatchesMultiWordTypos() {
+        for ((query, want, score) in listOf(
+            Triple("John F Kenedy", "JFK", 929.57),
+            Triple("Charles de Gaule", "CDG", 926.81),
+            Triple("Kenedy Internatonal", "JFK", 729.57),
+            Triple("heathrow airprt", "LHR", 927.8),
+        )) {
+            val top = airportData.search(query)[0]
+            assertEquals(want, code(top.airport), query)
+            assertEquals(score, top.score, query)
+            assertEquals(MatchType.FUZZY, top.matchType, query)
+        }
+        assertFalse("JFK" in airportData.search("Kenedy zzzzzz").map { code(it.airport) })
+        assertTrue(airportData.search("John F Kenedy", SearchOptions(fuzzy = false)).isEmpty())
+    }
+
+    @Test
+    fun currentTimeZoneNames() {
+        val retired = LEGACY_TIMEZONES.keys
+        assertEquals(emptyList(), airportData.findAirports(emptyMap()).filter { it.time in retired }.map(::code))
+        val at = Instant.parse("2026-07-01T12:00:00Z")
+        val goh = airportData.getLocalTime("GOH", at)
+        assertEquals("America/Nuuk", goh.timeZone)
+        assertEquals("2026-07-01T11:00:00-01:00", goh.iso)
+        assertEquals("Europe/Kyiv", airportData.getLocalTime("KBP", at).timeZone)
+    }
 }
