@@ -55,9 +55,10 @@ internal object DoubleOrEmptySerializer : KSerializer<Double?> {
  * Represents an airport with all associated data.
  *
  * @property iata 3-letter IATA code (e.g., "SIN")
- * @property icao 4-letter ICAO code (e.g., "WSSS")
+ * @property icao 4-letter ICAO code (e.g., "WSSS"); empty when unknown
  * @property time Timezone identifier (e.g., "Asia/Singapore")
- * @property utc UTC offset (can be fractional, e.g., 5.5)
+ * @property utc UTC offset (can be fractional, e.g., 5.5). A July snapshot that ignores daylight saving time;
+ *   use [AirportData.getUtcOffset] for the offset at a given moment.
  * @property countryCode 2-letter ISO country code (e.g., "SG")
  * @property continent 2-letter continent code (AS, EU, NA, SA, AF, OC, AN)
  * @property airport Full airport name
@@ -72,6 +73,9 @@ internal object DoubleOrEmptySerializer : KSerializer<Double?> {
  * @property flightradar24Url Flightradar24 tracking URL
  * @property radarboxUrl RadarBox tracking URL
  * @property flightawareUrl FlightAware tracking URL
+ * @property faaCode FAA location identifier for US airports whose FAA code is not a 4-character ICAO code (e.g., "80F"); empty otherwise
+ * @property city City or municipality served (e.g., "New York"); empty when unknown
+ * @property cityCode IATA city/metro area code (e.g., "NYC" for JFK, LGA and EWR); empty when unknown
  */
 @Serializable
 data class Airport(
@@ -102,7 +106,14 @@ data class Airport(
     @SerialName("radarbox_url")
     val radarboxUrl: String = "",
     @SerialName("flightaware_url")
-    val flightawareUrl: String = ""
+    val flightawareUrl: String = "",
+    // Added in 1.2.0, after the original properties so positional constructor calls and
+    // componentN() destructuring keep their meaning.
+    @SerialName("faa_code")
+    val faaCode: String = "",
+    val city: String = "",
+    @SerialName("city_code")
+    val cityCode: String = ""
 ) {
     /**
      * Whether this airport has scheduled commercial service.
