@@ -800,7 +800,8 @@ class AirportData {
         val time = local.format(DateTimeFormatter.ofPattern("HH:mm:ss", Locale.ROOT))
         return AirportLocalTime(
             timeZone = zoneName,
-            iso = "${date}T$time$offsetString",
+            // A historical offset can have seconds (LMT); keep them so iso names the same instant.
+            iso = "${date}T$time$offsetString" + if (abs(offset) % 60 != 0) ":%02d".format(Locale.ROOT, abs(offset) % 60) else "",
             date = date,
             time = time,
             utcOffset = offset / 3600.0,
