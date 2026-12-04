@@ -62,6 +62,11 @@ class JsParityTest {
             listOf("LHR", "LGW", "STN", "LTN", "LCY"),
             search("london", SearchOptions(countryCode = "gb", types = listOf("large_airport")))
         )
+        // Validation accepts padded types, so the filter must too.
+        assertEquals(
+            listOf("LHR", "LGW", "STN", "LTN", "LCY"),
+            search("london", SearchOptions(countryCode = "gb", types = listOf(" LARGE_AIRPORT ")))
+        )
         assertTrue(search("frankfrut", SearchOptions(fuzzy = false)).isEmpty())
 
         assertFailsWith<AirportDataException> { airportData.search("!!") }
@@ -167,7 +172,9 @@ class JsParityTest {
             Case("LHR", "2026-07-01T12:00:00Z", "Europe/London", "2026-07-01T13:00:00+01:00", 1.0, true),
             Case("KJFK", "2026-11-10T12:00:00Z", "America/New_York", "2026-11-10T07:00:00-05:00", -5.0, false),
             Case("SYD", "2026-01-15T00:00:00Z", "Australia/Sydney", "2026-01-15T11:00:00+11:00", 11.0, true),
-            Case("CMN", "2026-03-01T12:00:00Z", "Africa/Casablanca", "2026-03-01T12:00:00+00:00", 0.0, true),
+            // Morocco's Ramadan shift is a negative DST. 2025, because tzdb 2026f makes UTC+0
+            // permanent from October 2026, which turns the 2026 shift into the coming standard.
+            Case("CMN", "2025-03-15T12:00:00Z", "Africa/Casablanca", "2025-03-15T12:00:00+00:00", 0.0, true),
         ).forEach { c ->
             val t = airportData.getLocalTime(c.code, Instant.parse(c.at))
             assertEquals(c.tz, t.timeZone)
@@ -201,16 +208,77 @@ class JsParityTest {
         }
         assertFalse("JFK" in airportData.search("Kenedy zzzzzz").map { code(it.airport) })
         assertTrue(airportData.search("John F Kenedy", SearchOptions(fuzzy = false)).isEmpty())
+        // A name match closer than the city match decides the score: "sa josee" is
+        // 2 edits from the city "San Jose" but 1 from the name words "San" + "Jose".
+        assertEquals("SJC", code(airportData.search("sa josee").first().airport))
     }
 
     @Test
-    fun currentTimeZoneNames() {
-        val retired = LEGACY_TIMEZONES.keys
-        assertEquals(emptyList(), airportData.findAirports(emptyMap()).filter { it.time in retired }.map(::code))
+    fun searchNeedsADistinctNameWordPerQueryWord() {
+        // JFK's name has one "john": a second one must not reuse it, typo or not.
+        for (q in listOf("john john kenedy", "john john kennedy")) {
+            assertFalse("JFK" in search(q, SearchOptions(limit = 50)), q)
+        }
+        assertEquals("JFK", search("john kennedy").first())
+        assertEquals("JFK", search("kenedy john").first())
+    }
+
+    @Test
+    fun timeZoneNames() {
+        // Retired spellings of the same location are renamed in the data...
+        assertEquals(emptyList(), airportData.findAirports(emptyMap()).filter { it.time in TZ_RENAMES }.map(::code))
         val at = Instant.parse("2026-07-01T12:00:00Z")
         val goh = airportData.getLocalTime("GOH", at)
         assertEquals("America/Nuuk", goh.timeZone)
         assertEquals("2026-07-01T11:00:00-01:00", goh.iso)
         assertEquals("Europe/Kyiv", airportData.getLocalTime("KBP", at).timeZone)
+        // ...but a zone IANA merged into another is still the airport's own zone.
+        val yzf = airportData.getLocalTime("YZF", Instant.parse("2026-01-15T12:00:00Z"))
+        assertEquals("America/Yellowknife", yzf.timeZone)
+        assertEquals(-7.0, yzf.utcOffset)
+        assertEquals("America/Thunder_Bay", airportData.getAirportByIata("YQT").first().time)
+        assertTrue("YZF" in codes(airportData.getAirportsByTimezone("America/Yellowknife")))
+    }
+
+    @Test
+    fun airportsByRetiredTimeZone() {
+        for ((retired, current, member) in listOf(
+            Triple("Europe/Kiev", "Europe/Kyiv", "KBP"),
+            Triple(" America/Godthab ", "America/Nuuk", "GOH"),
+        )) {
+            val want = codes(airportData.getAirportsByTimezone(current))
+            assertTrue(member in want)
+            assertEquals(want, codes(airportData.getAirportsByTimezone(retired)))
+        }
+    }
+
+    @Test
+    fun permanentOffsetChangeIsNotDst() {
+        for ((code, at, want) in listOf(
+            // Moscow: summer time until 2010, permanent UTC+4 from March 2011, UTC+3 from October 2014.
+            Triple("SVO", "2010-07-01T12:00:00Z", true),
+            Triple("SVO", "2011-06-01T12:00:00Z", false),
+            Triple("SVO", "2014-12-01T12:00:00Z", false),
+            // Turkey: summer time in July 2016, made permanent in September 2016.
+            Triple("IST", "2016-07-01T12:00:00Z", true),
+            Triple("IST", "2016-11-01T12:00:00Z", false),
+            // Morocco: back to UTC+1 after Ramadan 2026, so its UTC+0 is DST even where tzdb 2026f
+            // makes UTC+0 permanent from October; after October it is the standard.
+            Triple("CMN", "2026-03-15T12:00:00Z", true),
+            Triple("CMN", "2026-12-01T12:00:00Z", false),
+            // Seasonal zones are unchanged, in both hemispheres.
+            Triple("DUB", "2026-07-01T12:00:00Z", true),
+            Triple("DUB", "2026-01-15T12:00:00Z", false),
+            Triple("SYD", "2026-01-15T12:00:00Z", true),
+            Triple("SYD", "2026-07-01T12:00:00Z", false),
+        )) {
+            assertEquals(want, airportData.getLocalTime(code, Instant.parse(at)).isDst, "$code $at")
+        }
+    }
+
+    @Test
+    fun zoneCandidatesOrder() {
+        assertEquals(listOf("Europe/Kyiv", "Europe/Kiev"), zoneCandidates("Europe/Kyiv"))
+        assertEquals(listOf("America/Yellowknife", "America/Edmonton"), zoneCandidates("America/Yellowknife"))
     }
 }

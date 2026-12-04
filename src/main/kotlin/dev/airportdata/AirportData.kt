@@ -124,7 +124,8 @@ class AirportData {
         val index = mutableMapOf<String, MutableList<Int>>()
         airports.forEachIndexed { i, airport ->
             if (airport.time.isNotEmpty()) {
-                index.getOrPut(airport.time) { mutableListOf() }.add(i)
+                // Keyed by current name, so Europe/Kiev and Europe/Kyiv find the same airports.
+                index.getOrPut(tzKey(airport.time)) { mutableListOf() }.add(i)
             }
         }
         return index
@@ -450,7 +451,7 @@ class AirportData {
      */
     fun getAirportsByTimezone(timezone: String): List<Airport> {
         val tz = timezone.trim()
-        val indices = timezoneIndex[tz]
+        val indices = timezoneIndex[tzKey(tz)]
             ?: throw AirportDataException("No airports found for timezone: $timezone")
 
         return indices.map { airports[it] }
@@ -704,14 +705,58 @@ class AirportData {
     // Time Zone & Local Time
     // ========================================================================
 
-    private fun airportZone(code: String): ZoneId {
+    /** The airport's stored zone name and a [ZoneId] for it. */
+    private fun airportZoneNamed(code: String): Pair<String, ZoneId> {
         val airport = resolveAirport(code)
             ?: throw AirportDataException("Airport not found for code: $code")
-        return try {
-            ZoneId.of(LEGACY_TIMEZONES[airport.time] ?: airport.time)
-        } catch (e: DateTimeException) {
-            throw AirportDataException("Unknown time zone '${airport.time}' for airport $code")
+        for (name in zoneCandidates(airport.time)) {
+            try {
+                return airport.time to ZoneId.of(name)
+            } catch (e: DateTimeException) {
+                continue
+            }
         }
+        throw AirportDataException("Unknown time zone '${airport.time}' for airport $code")
+    }
+
+    private fun airportZone(code: String): ZoneId = airportZoneNamed(code).second
+
+    /**
+     * Whether [instant] is shifted from its zone's standard offset.
+     *
+     * The standard offset is the lower of the January/July offsets, which works in both
+     * hemispheres and counts a temporary backward shift (Morocco's Ramadan change, a
+     * negative DST) as DST.
+     *
+     * A permanent change of the standard offset is not DST. When the new offset holds from
+     * the instant through all of the next year (checked on the 1st and 15th of each
+     * remaining month, which a temporary shift such as Morocco's Ramadan change fails): a backward change is the new standard (Moscow, October 2014;
+     * Morocco, October 2026); a forward one asks the zone's DST flag, which tells a DST
+     * period later made permanent (Turkey, summer 2016) from a new standard (Turkey after
+     * September 2016). The flag is only read for forward shifts because zones with negative
+     * DST set it differently depending on how the tz database was compiled.
+     * Same rule as airport-data-js and airport-data-python.
+     */
+    private fun isDaylightSaving(zone: ZoneId, instant: Instant, year: Int, offset: Int): Boolean {
+        fun offsets(y: Int): Pair<Int, Int> {
+            fun at(month: Int) = zone.rules
+                .getOffset(LocalDateTime.of(y, month, 1, 0, 0).toInstant(ZoneOffset.UTC)).totalSeconds
+            return at(1) to at(7)
+        }
+        val (jan, jul) = offsets(year)
+        val standard = min(jan, jul)
+        if (offset == standard) return false
+        // A temporary shift (Morocco's Ramadan change, about a month) ends before 1 January.
+        fun holdsUntilNextYear() = (1..12).all { month ->
+            listOf(1, 15).all { day ->
+                val d = LocalDateTime.of(year, month, day, 0, 0).toInstant(ZoneOffset.UTC)
+                !d.isAfter(instant) || zone.rules.getOffset(d).totalSeconds == offset
+            }
+        }
+        if (year < 9999 && offsets(year + 1) == offset to offset && holdsUntilNextYear()) {
+            return offset > standard && zone.rules.isDaylightSavings(instant)
+        }
+        return true
     }
 
     /**
@@ -744,29 +789,22 @@ class AirportData {
      */
     @JvmOverloads
     fun getLocalTime(code: String, instant: Instant = Instant.now()): AirportLocalTime {
-        val zone = airportZone(code)
+        val (zoneName, zone) = airportZoneNamed(code)
         val local = instant.atZone(zone).withNano(0)
         val offset = local.offset.totalSeconds
-
-        // The standard offset is the lower of the January/July offsets (works in both
-        // hemispheres). When they agree, any other offset is a temporary shift such as
-        // Morocco's Ramadan change, which is a negative DST.
-        fun offsetAt(month: Int) = zone.rules
-            .getOffset(LocalDateTime.of(local.year, month, 1, 0, 0).toInstant(ZoneOffset.UTC)).totalSeconds
-        val standard = min(offsetAt(1), offsetAt(7))
 
         val minutes = abs(offset) / 60
         val offsetString = "%s%02d:%02d".format(if (offset < 0) "-" else "+", minutes / 60, minutes % 60)
         val date = local.format(DateTimeFormatter.ISO_LOCAL_DATE)
         val time = local.format(DateTimeFormatter.ofPattern("HH:mm:ss"))
         return AirportLocalTime(
-            timeZone = zone.id,
+            timeZone = zoneName,
             iso = "${date}T$time$offsetString",
             date = date,
             time = time,
             utcOffset = offset / 3600.0,
             utcOffsetString = offsetString,
-            isDst = offset != standard,
+            isDst = isDaylightSaving(zone, instant, local.year, offset),
             local = local
         )
     }

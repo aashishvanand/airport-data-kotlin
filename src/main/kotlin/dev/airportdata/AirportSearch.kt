@@ -159,7 +159,7 @@ internal class SearchIndex(private val airports: List<Airport>) {
             q.length >= 4 -> 1
             else -> 0
         }
-        val typeFilter = options.types?.takeIf { it.isNotEmpty() }?.map { it.lowercase() }?.toSet()
+        val typeFilter = options.types?.takeIf { it.isNotEmpty() }?.map { it.trim().lowercase() }?.toSet()
         fun passes(a: Airport): Boolean =
             !(options.scheduledOnly && !a.hasScheduledService) &&
                 !(typeFilter != null && a.type.lowercase() !in typeFilter) &&
@@ -185,18 +185,36 @@ internal class SearchIndex(private val airports: List<Airport>) {
                 if (d > budget) maxEdits + 1 else d
             }
         }
+        // Every query word must match a different name word; the edits add up and the total
+        // must stay within the query's budget ("john f kenedy" -> John F. Kennedy, but not
+        // "john john kenedy", which has one "john" too many). The cheapest assignment wins.
         fun multiTokenDistance(nameTokens: List<String>): Int {
-            var total = 0
-            for (t in qTokens) {
-                var best = maxEdits + 1
-                for (n in nameTokens) {
-                    best = min(best, tokenDistance(t, n))
-                    if (best == 0) break
-                }
-                total += best
-                if (total > maxEdits) return maxEdits + 1
+            if (qTokens.size > nameTokens.size) return maxEdits + 1
+            val candidates = qTokens.map { t ->
+                val options = nameTokens.indices
+                    .map { j -> tokenDistance(t, nameTokens[j]) to j }
+                    .filter { it.first <= maxEdits }
+                    .sortedWith(compareBy({ it.first }, { it.second }))
+                if (options.isEmpty()) return maxEdits + 1
+                options
             }
-            return total
+            // Words with the fewest options first, so dead ends are found early.
+            val order = candidates.indices.sortedBy { candidates[it].size }
+            var best = maxEdits + 1
+            val used = BooleanArray(nameTokens.size)
+            fun assign(pos: Int, total: Int) {
+                if (total >= best) return
+                if (pos == order.size) { best = total; return }
+                for ((d, j) in candidates[order[pos]]) {
+                    if (total + d >= best) break
+                    if (used[j]) continue
+                    used[j] = true
+                    assign(pos + 1, total + d)
+                    used[j] = false
+                }
+            }
+            assign(0, 0)
+            return best
         }
 
         for (i in airports.indices) {
@@ -219,7 +237,8 @@ internal class SearchIndex(private val airports: List<Airport>) {
                 }
                 hasCity && key.city.startsWith(q) -> { score = 7000.0; matchType = MatchType.CITY }
                 key.name.startsWith(q) -> { score = 6500.0; matchType = MatchType.NAME }
-                qTokens.all { t -> key.nameTokens.any { it.startsWith(t) } } -> {
+                qTokens.all { t -> key.nameTokens.any { it.startsWith(t) } } &&
+                    (qTokens.size == 1 || prefixesDistinctWords(qTokens, key.nameTokens)) -> {
                     score = 5000.0; matchType = MatchType.NAME
                 }
                 key.name.contains(q) -> { score = 4000.0; matchType = MatchType.NAME }
@@ -233,11 +252,11 @@ internal class SearchIndex(private val airports: List<Airport>) {
                 options.fuzzy && maxEdits > 0 -> {
                     var best = maxEdits + 1
                     if (hasCity) best = boundedEditDistance(q, key.city, maxEdits)
-                    if (best > maxEdits) {
+                    if (best > 0) {
                         if (qTokens.size == 1) {
                             for (token in key.nameTokens) {
                                 best = min(best, boundedEditDistance(q, token, maxEdits))
-                                if (best == 1) break
+                                if (best <= 1) break
                             }
                         } else {
                             best = min(best, multiTokenDistance(key.nameTokens))
@@ -319,39 +338,43 @@ internal class SearchIndex(private val airports: List<Airport>) {
 }
 
 /**
- * Retired IANA zone names and their current names. Some time zone databases leave out
- * the backward-compatible aliases, so these are resolved before [java.time.ZoneId.of].
+ * Whether each query word starts a different name word ("john john" needs two "john"s).
+ * A small bipartite match: a word takes a free name word, or moves its owner elsewhere.
  */
-internal val LEGACY_TIMEZONES: Map<String, String> = mapOf(
-    "America/Godthab" to "America/Nuuk",
-    "America/Pangnirtung" to "America/Iqaluit",
-    "America/Rainy_River" to "America/Winnipeg",
-    "America/Thunder_Bay" to "America/Toronto",
-    "America/Nipigon" to "America/Toronto",
-    "America/Yellowknife" to "America/Edmonton",
-    "America/Montreal" to "America/Toronto",
-    "America/Santa_Isabel" to "America/Tijuana",
-    "America/Buenos_Aires" to "America/Argentina/Buenos_Aires",
-    "America/Indianapolis" to "America/Indiana/Indianapolis",
-    "Europe/Kiev" to "Europe/Kyiv",
-    "Europe/Uzhgorod" to "Europe/Kyiv",
-    "Europe/Zaporozhye" to "Europe/Kyiv",
-    "Asia/Calcutta" to "Asia/Kolkata",
-    "Asia/Katmandu" to "Asia/Kathmandu",
-    "Asia/Rangoon" to "Asia/Yangon",
-    "Asia/Saigon" to "Asia/Ho_Chi_Minh",
-    "Asia/Dacca" to "Asia/Dhaka",
-    "Asia/Thimbu" to "Asia/Thimphu",
-    "Asia/Ulan_Bator" to "Asia/Ulaanbaatar",
-    "Asia/Choibalsan" to "Asia/Ulaanbaatar",
-    "Asia/Chongqing" to "Asia/Shanghai",
-    "Asia/Harbin" to "Asia/Shanghai",
-    "Asia/Kashgar" to "Asia/Urumqi",
-    "Atlantic/Faeroe" to "Atlantic/Faroe",
-    "Australia/Currie" to "Australia/Hobart",
-    "Pacific/Enderbury" to "Pacific/Kanton",
-    "Pacific/Johnston" to "Pacific/Honolulu",
-    "Pacific/Ponape" to "Pacific/Pohnpei",
-    "Pacific/Truk" to "Pacific/Chuuk",
-    "Africa/Asmera" to "Africa/Asmara",
-)
+internal fun prefixesDistinctWords(qTokens: List<String>, nameTokens: List<String>): Boolean {
+    if (qTokens.size > nameTokens.size) return false
+    val owner = IntArray(nameTokens.size) { -1 } // name word -> query word
+    fun place(qi: Int, seen: BooleanArray): Boolean {
+        for (ni in nameTokens.indices) {
+            if (seen[ni] || !nameTokens[ni].startsWith(qTokens[qi])) continue
+            seen[ni] = true
+            if (owner[ni] < 0 || place(owner[ni], seen)) {
+                owner[ni] = qi
+                return true
+            }
+        }
+        return false
+    }
+    return qTokens.indices.all { place(it, BooleanArray(nameTokens.size)) }
+}
+
+/** One key per location: the current name for a retired spelling (Europe/Kiev -> Europe/Kyiv). */
+internal fun tzKey(name: String): String = TZ_RENAMES[name] ?: name
+
+private val TZ_RETIRED_NAMES: Map<String, List<String>> =
+    TZ_RENAMES.entries.groupBy({ it.value }, { it.key }).mapValues { (_, names) -> names.sorted() }
+
+/**
+ * Names to try for a stored zone, best first: the current name, its retired spellings, the
+ * stored name, then the zone each of those links to in 'backward'. The JDK's tz data knows
+ * every name, so the first normally wins; the rest keep the lookup the same as in
+ * airport-data-python and the other ports.
+ */
+internal fun zoneCandidates(name: String): List<String> {
+    val current = tzKey(name)
+    val names = mutableListOf(current)
+    names += TZ_RETIRED_NAMES[current].orEmpty()
+    names += name
+    names += names.mapNotNull { TZ_BACKWARD_LINKS[it] }
+    return names.distinct()
+}
