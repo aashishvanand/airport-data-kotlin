@@ -39,7 +39,8 @@ EOF
 ```
 
 If a field gains a new type (`NoneType`, `str` in a numeric field, and so on), check that the decoder below handles it
-and add a test for it. Also read the top of `../airport-data-js/CHANGELOG.md` for data fixes and breaking type changes.
+and add a test for it. Also read the top of the upstream changelog for data fixes and breaking type changes:
+`git -C ../airport-data-js show origin/main:CHANGELOG.md | head -80`.
 
 Decoder: `IntOrEmptySerializer` / `DoubleOrEmptySerializer` in `src/main/kotlin/dev/airportdata/Airport.kt`.
 These handle numbers, `""`, and `null` (`JsonNull` is a `JsonPrimitive`). `latitude` / `longitude` are non-null `Double`.
@@ -64,6 +65,8 @@ and fix any deprecations. Check `.github/workflows/*.yml` action versions too.
 
 ## 5. Bump the version (patch for data-only updates)
 
+Add a `CHANGELOG.md` entry for the new version, listing the upstream data fixes.
+
 Bump `version = "X.Y.Z"` in `build.gradle.kts`.
 
 ## 6. Verify locally (same checks as CI)
@@ -79,24 +82,34 @@ grep -ho 'tests="[0-9]*".*errors="[0-9]*"' build/test-results/test/*.xml
 If a test fails, confirm the failure comes from a real data change (new airport count, corrected
 coordinates, and so on) before you update the expected value.
 
-## 7. Commit and push main, then wait for CI
+## 7. Open a pull request into main, then wait for CI
 
-Stage explicit paths only. Never use `git add .`, because there are untracked local files.
+Never push to `main` or `release` directly. Stage explicit paths only, and never use `git add .`, because there are
+untracked local files. Also add any decoder or test file you changed (for example `src/main/kotlin/dev/airportdata/Airport.kt`, or files under `src/test/kotlin/`).
 
 ```bash
-git add build.gradle.kts data/airports.json
+git checkout -b data/sync-X.Y.Z
+git add build.gradle.kts CHANGELOG.md data/airports.json
 git commit -m "feat: sync airport data with airport-data-js and bump version to X.Y.Z"
-git push origin main
-gh run list --branch main --limit 1        # then: gh run watch <id> --exit-status
+git push -u origin HEAD
+gh pr create --base main --fill
+gh pr checks --watch
 ```
+Merge the pull request once CI is green and the CodeRabbit review is addressed.
 
 ## 8. Release (only after CI on main is green; publishing is irreversible)
 
-Push a `v*` tag on `release` to publish to Maven Central and GitHub Packages:
+Open a pull request from `main` into `release`:
 ```bash
-git checkout release && git pull --ff-only && git merge --ff-only main
-git tag -a vX.Y.Z -m "Release vX.Y.Z: <summary>"
-git push origin release --tags
-git checkout main
+gh pr create --base release --head main --title "Release X.Y.Z" --body "<summary from CHANGELOG.md>"
+```
+`release` holds merge commits that are not on `main`, so don't fast-forward it; always merge through a pull request.
+They need no merging back into `main`.
+
+Merging it publishes nothing: publishing runs on a `v*` tag. After the merge, tag the release commit:
+```bash
+git fetch origin
+git tag -a vX.Y.Z origin/release -m "Release vX.Y.Z: <summary>"
+git push origin vX.Y.Z
 ```
 Check https://repo1.maven.org/maven2/dev/airportdata/airport-data/maven-metadata.xml. It can take about 30 minutes to update.

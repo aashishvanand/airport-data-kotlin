@@ -253,6 +253,14 @@ class JsParityTest {
     }
 
     @Test
+    fun isoKeepsOffsetSeconds() {
+        // Liberia kept UTC-0:44:30 until 1972; iso must name the same instant as local.
+        val t = airportData.getLocalTime("ROB", Instant.parse("1970-06-01T12:00:00Z"))
+        assertEquals("1970-06-01T11:15:30-00:44:30", t.iso)
+        assertEquals(t.local.toOffsetDateTime(), java.time.OffsetDateTime.parse(t.iso))
+    }
+
+    @Test
     fun permanentOffsetChangeIsNotDst() {
         for ((code, at, want) in listOf(
             // Moscow: summer time until 2010, permanent UTC+4 from March 2011, UTC+3 from October 2014.

@@ -435,7 +435,7 @@ class AirportDataTest {
     fun `should return false for incorrect ICAO format`() {
         assertFalse(airportData.validateIcaoCode("ABC"))
         assertFalse(airportData.validateIcaoCode("ABCDE"))
-        assertFalse(airportData.validateIcaoCode("abcd"))
+        assertFalse(airportData.validateIcaoCode("AB1!"))
         assertFalse(airportData.validateIcaoCode(""))
     }
 

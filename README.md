@@ -148,7 +148,7 @@ val airports = airportData.getAirportByIcao("EGLL")
 ```
 
 #### `searchByName(query: String): List<Airport>`
-Searches for airports by name (case- and accent-insensitive, minimum 2 Latin letters or digits). For city-aware, ranked results use [`search`](#searchquery-string-options-searchoptions-listairportsearchresult).
+Searches for airports by name (case- and accent-insensitive, minimum 2 Latin letters or digits). For city-aware, ranked results use [`search`](#city--ranked-search).
 
 ```kotlin
 val airports = airportData.searchByName("Heathrow")
