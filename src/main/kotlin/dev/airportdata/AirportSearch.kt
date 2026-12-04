@@ -21,7 +21,8 @@ enum class MatchType(val value: String) {
  *
  * @property limit Maximum number of results (1-100, default 10)
  * @property scheduledOnly Only return airports with scheduled commercial service
- * @property types Restrict to these airport types (e.g. "large_airport"); null or empty means all
+ * @property types Restrict to these airport types (e.g. "large_airport"); null means all types.
+ *   An empty list, or a blank type, is rejected with [AirportDataException]
  * @property countryCode Restrict to a 2-letter country code (case-insensitive)
  * @property fuzzy Allow typo-tolerant matching (default true)
  */
@@ -85,7 +86,7 @@ internal val CITY_ALIASES: Map<String, List<String>> = mapOf(
     "brussels" to listOf("BRU"), "taipei" to listOf("TPE"), "nagoya" to listOf("NGO"),
     "macau" to listOf("MFM"), "macao" to listOf("MFM"), "florence" to listOf("FLR"),
     "venice" to listOf("VCE"), "naples" to listOf("NAP"), "cologne" to listOf("CGN"),
-    "saint petersburg" to listOf("LED"), "st petersburg" to listOf("LED"), "rio" to listOf("RIO"),
+    "saint petersburg" to listOf("LED"), "st petersburg" to listOf("LED"), "rio" to listOf("RIO"), "izmir" to listOf("IZM"),
     // Local names where the data uses the English name
     "roma" to listOf("ROM"), "milano" to listOf("MIL"), "moskva" to listOf("MOW"),
     "wien" to listOf("VIE"), "praha" to listOf("PRG"), "lisboa" to listOf("LIS"),

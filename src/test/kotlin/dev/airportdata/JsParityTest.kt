@@ -281,4 +281,36 @@ class JsParityTest {
         assertEquals(listOf("Europe/Kyiv", "Europe/Kiev"), zoneCandidates("Europe/Kyiv"))
         assertEquals(listOf("America/Yellowknife", "America/Edmonton"), zoneCandidates("America/Yellowknife"))
     }
+
+    @Test
+    fun reviewDataFixes() {
+        assertEquals(listOf("ADB", "IGL"), codes(airportData.getAirportsByCity("Izmir")).sorted())
+        for ((iata, elevation, city) in listOf(
+            Triple("CQW", 5730, "Wulong"), // OurAirports has metres: 1747
+            Triple("HTT", 9662, "Mengnai"),
+            Triple("PZI", 6483, "Panzhihua (Renhe)"),
+            Triple("CXR", 40, "Nha Trang"),
+            Triple("ENU", 466, "Enugu"),
+        )) {
+            val a = airportData.getAirportByIata(iata).first()
+            assertEquals(elevation to city, a.elevationFt to a.city, iata)
+        }
+    }
+
+    @Test
+    fun isoOffsetUsesAsciiDigitsInAnyLocale() {
+        val saved = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.forLanguageTag("ar-EG-u-nu-arab"))
+            assertEquals("2026-07-01T17:30:00+05:30", airportData.getLocalTime("DEL", Instant.parse("2026-07-01T12:00:00Z")).iso)
+        } finally {
+            Locale.setDefault(saved)
+        }
+    }
+
+    @Test
+    fun positionalConstructorKeepsItsOrder() {
+        // Properties added in 1.2.0 come last, so the third argument is still the time zone.
+        assertEquals("America/New_York", Airport("JFK", "KJFK", "America/New_York").time)
+    }
 }

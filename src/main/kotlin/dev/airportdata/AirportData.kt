@@ -177,14 +177,14 @@ class AirportData {
      * Searches for airports by name. Partial, case- and accent-insensitive matching
      * ("Zurich" matches "Zürich"). For city-aware, ranked results use [search].
      *
-     * @param query The search query (at least 2 letters or digits)
+     * @param query The search query (at least 2 Latin letters or digits)
      * @return List of airports whose names contain the query string
-     * @throws AirportDataException if the query has fewer than 2 letters or digits
+     * @throws AirportDataException if the query has fewer than 2 Latin letters or digits
      */
     fun searchByName(query: String): List<Airport> {
         val normalized = TextNormalizer.normalize(query)
         if (normalized.length < 2) {
-            throw AirportDataException("Search query must contain at least 2 letters or digits.")
+            throw AirportDataException("Search query must contain at least 2 Latin letters or digits.")
         }
         val index = searchIndex
         return airports.filterIndexed { i, _ -> index.normalizedName(i).contains(normalized) }
@@ -205,7 +205,7 @@ class AirportData {
      * airportData.search("paris", SearchOptions(limit = 3, scheduledOnly = true))
      * ```
      *
-     * @param query Search text (at most 100 characters, with at least 2 letters or digits)
+     * @param query Search text (at most 100 characters, with at least 2 Latin letters or digits)
      * @param options Limit and filters
      * @return Ranked results, each with a score and match type
      * @throws AirportDataException if the query or options are invalid
@@ -216,7 +216,7 @@ class AirportData {
             throw AirportDataException("Search query must not exceed 100 characters.")
         }
         if (TextNormalizer.normalize(query).length < 2) {
-            throw AirportDataException("Search query must contain at least 2 letters or digits.")
+            throw AirportDataException("Search query must contain at least 2 Latin letters or digits.")
         }
         if (options.limit !in 1..100) {
             throw AirportDataException("Invalid limit. Must be an integer between 1 and 100.")
@@ -794,9 +794,10 @@ class AirportData {
         val offset = local.offset.totalSeconds
 
         val minutes = abs(offset) / 60
-        val offsetString = "%s%02d:%02d".format(if (offset < 0) "-" else "+", minutes / 60, minutes % 60)
+        // Locale.ROOT: an ISO offset needs ASCII digits whatever the default locale.
+        val offsetString = "%s%02d:%02d".format(Locale.ROOT, if (offset < 0) "-" else "+", minutes / 60, minutes % 60)
         val date = local.format(DateTimeFormatter.ISO_LOCAL_DATE)
-        val time = local.format(DateTimeFormatter.ofPattern("HH:mm:ss"))
+        val time = local.format(DateTimeFormatter.ofPattern("HH:mm:ss", Locale.ROOT))
         return AirportLocalTime(
             timeZone = zoneName,
             iso = "${date}T$time$offsetString",
