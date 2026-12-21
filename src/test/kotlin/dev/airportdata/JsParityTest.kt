@@ -147,10 +147,10 @@ class JsParityTest {
     @Test
     fun `new fields filters and case-insensitive codes`() {
         assertEquals(18765, airportData.getAirportCount())
-        val faa = airportData.findAirports(mapOf("faa_code" to "80f"))
+        val faa = airportData.findAirports(AirportFilters(faaCode = "80f"))
         assertEquals(1, faa.size)
         assertEquals(Triple("ATE", "", "80F"), Triple(faa[0].iata, faa[0].icao, faa[0].faaCode))
-        assertEquals(11, airportData.getAirportCount(mapOf("city_code" to "nyc")))
+        assertEquals(11, airportData.getAirportCount(AirportFilters(cityCode = "nyc")))
         val lhr = airportData.getAirportByIata(" lhr ").first()
         assertEquals(Triple("EGLL", "London", "LON"), Triple(lhr.icao, lhr.city, lhr.cityCode))
         assertTrue(airportData.validateIataCode("sin"))
@@ -226,7 +226,7 @@ class JsParityTest {
     @Test
     fun timeZoneNames() {
         // Retired spellings of the same location are renamed in the data...
-        assertEquals(emptyList(), airportData.findAirports(emptyMap()).filter { it.time in TZ_RENAMES }.map(::code))
+        assertEquals(emptyList(), airportData.findAirports().filter { it.time in TZ_RENAMES }.map(::code))
         val at = Instant.parse("2026-07-01T12:00:00Z")
         val goh = airportData.getLocalTime("GOH", at)
         assertEquals("America/Nuuk", goh.timeZone)
