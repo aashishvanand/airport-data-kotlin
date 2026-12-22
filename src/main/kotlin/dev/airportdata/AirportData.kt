@@ -350,14 +350,12 @@ class AirportData {
     fun findNearestAirport(
         lat: Double,
         lon: Double,
-        filters: AirportFilters? = null
-    ): NearestAirportResult? {
-        val compiled = filters?.let { AirportFilters.compile(it) }
-        return findNearestAirportCompiled(lat, lon, compiled)
-    }
+        filters: AirportFilters = AirportFilters()
+    ): NearestAirportResult? = findNearestAirportCompiled(lat, lon, AirportFilters.compile(filters))
 
     /**
      * Finds the single nearest airport to given coordinates using a filter map.
+     * Passing `null` runs without filters.
      *
      * @throws AirportDataException if coordinates or filter keys/values are invalid
      */
@@ -365,18 +363,19 @@ class AirportData {
     fun findNearestAirport(
         lat: Double,
         lon: Double,
-        filters: Map<String, Any?>
-    ): NearestAirportResult? = findNearestAirportCompiled(lat, lon, AirportFilters.compileMap(filters))
+        filters: Map<String, Any?>?
+    ): NearestAirportResult? =
+        findNearestAirportCompiled(lat, lon, filters?.let { AirportFilters.compileMap(it) })
 
     private fun findNearestAirportCompiled(
         lat: Double,
         lon: Double,
         filters: CompiledFilters?
     ): NearestAirportResult? {
-        if (lat < -90 || lat > 90) {
+        if (!lat.isFinite() || lat < -90 || lat > 90) {
             throw AirportDataException("Latitude must be between -90 and 90.")
         }
-        if (lon < -180 || lon > 180) {
+        if (!lon.isFinite() || lon < -180 || lon > 180) {
             throw AirportDataException("Longitude must be between -180 and 180.")
         }
 
@@ -497,7 +496,7 @@ class AirportData {
         findAirportsCompiled(AirportFilters.compileMap(filters))
 
     private fun findAirportsCompiled(filters: CompiledFilters): List<Airport> =
-        if (filters.isEmpty) airports.toList() else airports.filter { filters.matches(it) }
+        if (filters.isEmpty) airports else airports.filter { filters.matches(it) }
 
     // ========================================================================
     // Advanced Functions
@@ -699,19 +698,18 @@ class AirportData {
      * @throws AirportDataException if any filter value is invalid
      */
     @JvmOverloads
-    fun getAirportCount(filters: AirportFilters? = null): Int {
-        if (filters == null) return airports.size
-        return getAirportCountCompiled(AirportFilters.compile(filters))
-    }
+    fun getAirportCount(filters: AirportFilters = AirportFilters()): Int =
+        getAirportCountCompiled(AirportFilters.compile(filters))
 
     /**
      * Gets the count of airports matching criteria supplied as a map.
+     * Passing `null` returns the total number of airports.
      *
      * @throws AirportDataException if any filter key is unrecognized or any value has an invalid type
      */
     @Deprecated("Use getAirportCount(AirportFilters) for compile-time safety.")
-    fun getAirportCount(filters: Map<String, Any?>): Int =
-        getAirportCountCompiled(AirportFilters.compileMap(filters))
+    fun getAirportCount(filters: Map<String, Any?>?): Int =
+        if (filters == null) airports.size else getAirportCountCompiled(AirportFilters.compileMap(filters))
 
     private fun getAirportCountCompiled(filters: CompiledFilters): Int =
         if (filters.isEmpty) airports.size else airports.count { filters.matches(it) }

@@ -318,24 +318,26 @@ val londonAirports = airportData.getAirportsByTimezone("Europe/London")
 
 ### Advanced Functions
 
-#### `findAirports(filters: Map<String, Any>): List<Airport>`
-Finds airports matching multiple criteria.
+#### `findAirports(filters: AirportFilters = AirportFilters()): List<Airport>`
+Finds airports matching multiple criteria. Unknown keys and invalid value types fail at compile time.
 
 ```kotlin
 // Find large airports in Great Britain with scheduled service
 val airports = airportData.findAirports(
-    mapOf(
-        "country_code" to "GB",
-        "type" to "large_airport",
-        "has_scheduled_service" to true
+    AirportFilters(
+        countryCode = "GB",
+        type = "large_airport",
+        hasScheduledService = true
     )
 )
 
 // Find airports with minimum runway length
-val longRunwayAirports = airportData.findAirports(mapOf("min_runway_ft" to 10000))
+val longRunwayAirports = airportData.findAirports(AirportFilters(minRunwayFt = 10000))
 ```
 
-Supported filter keys: `country_code`, `continent`, `type` (`"airport"` matches all airport types), `has_scheduled_service` (Boolean or `"true"`/`"false"`), `min_runway_ft`, `city` (exact name), `city_code`, `faa_code`. Codes and types are case-insensitive.
+Supported `AirportFilters` fields mirror `airport-data-js`: `iata`, `icao`, `faaCode`, `time` (accepts retired spellings such as `"Europe/Kiev"`), `utc`, `countryCode`, `continent`, `airport`, `city`, `cityCode`, `latitude`, `longitude`, `elevationFt`, `type` (`"airport"` matches all airport types), `scheduledService`, `wikipedia`, `website`, `runwayLength`, `flightradar24Url`, `radarboxUrl`, `flightawareUrl`, `hasScheduledService`, and `minRunwayFt`. Codes and types are case-insensitive. Java callers can use `AirportFilters.builder()...build()`.
+
+The previous `Map<String, Any?>` overload is deprecated and now rejects unrecognized keys and invalid value types (on that overload, `has_scheduled_service` requires a `Boolean`, while `scheduled_service` accepts a `Boolean` or `"true"`/`"false"`/`"yes"`/`"no"`).
 
 #### `getAutocompleteSuggestions(query: String): List<Airport>`
 Provides autocomplete suggestions for search interfaces (returns max 10 results). Uses the same ranking as `search` (without typo tolerance) and returns plain airports. Queries shorter than 2 or longer than 100 characters return an empty list.
@@ -425,18 +427,18 @@ val matrix = airportData.calculateDistanceMatrix(listOf("SIN", "LHR", "JFK"))
 // )
 ```
 
-#### `findNearestAirport(lat: Double, lon: Double, filters: Map<String, Any>? = null): NearestAirportResult`
-Finds the single nearest airport to given coordinates, optionally with filters (same keys as `findAirports`).
+#### `findNearestAirport(lat: Double, lon: Double, filters: AirportFilters = AirportFilters()): NearestAirportResult?`
+Finds the single nearest airport to given coordinates, optionally with filters (see `AirportFilters`). Returns `null` if no airports match.
 
 ```kotlin
 // Find nearest airport to coordinates
 val nearest = airportData.findNearestAirport(1.35019, 103.994003)
-// Returns a NearestAirportResult with the airport and its distance in km
+// Returns a NearestAirportResult with the airport and its distance in km, or null if none match
 
 // Find nearest large airport with scheduled service
 val nearestHub = airportData.findNearestAirport(
     1.35019, 103.994003,
-    mapOf("type" to "large_airport", "has_scheduled_service" to true)
+    AirportFilters(type = "large_airport", hasScheduledService = true)
 )
 ```
 
@@ -461,7 +463,7 @@ airportData.validateIcaoCode("WSSS") // true
 airportData.validateIcaoCode("XXXX") // false
 ```
 
-#### `getAirportCount(filters: Map<String, Any>? = null): Int`
+#### `getAirportCount(filters: AirportFilters = AirportFilters()): Int`
 Gets the count of airports matching the given filters without building a result list.
 
 ```kotlin
@@ -469,7 +471,7 @@ Gets the count of airports matching the given filters without building a result 
 val total = airportData.getAirportCount()
 
 // Get count of large airports in the US
-val count = airportData.getAirportCount(mapOf("country_code" to "US", "type" to "large_airport"))
+val count = airportData.getAirportCount(AirportFilters(countryCode = "US", type = "large_airport"))
 ```
 
 #### `isAirportOperational(code: String): Boolean`
@@ -531,10 +533,10 @@ println("Departs ${local.time} local (UTC${local.utcOffsetString})") // Departs 
 ```kotlin
 // Find large airports in Asia with scheduled service
 val asianHubs = airportData.findAirports(
-    mapOf(
-        "continent" to "AS",
-        "type" to "large_airport",
-        "has_scheduled_service" to true
+    AirportFilters(
+        continent = "AS",
+        type = "large_airport",
+        hasScheduledService = true
     )
 )
 ```
@@ -582,12 +584,14 @@ println("Singapore Changi is operational: $operational")
 ```kotlin
 // Find nearest airport to current location
 val nearest = airportData.findNearestAirport(1.35019, 103.994003)
-println("Nearest airport: ${nearest.airportName} (${nearest.distance} km away)")
+if (nearest != null) {
+    println("Nearest airport: ${nearest.airportName} (${nearest.distance} km away)")
+}
 
 // Find nearest large airport with scheduled service
 val nearestHub = airportData.findNearestAirport(
     1.35019, 103.994003,
-    mapOf("type" to "large_airport", "has_scheduled_service" to true)
+    AirportFilters(type = "large_airport", hasScheduledService = true)
 )
 ```
 
