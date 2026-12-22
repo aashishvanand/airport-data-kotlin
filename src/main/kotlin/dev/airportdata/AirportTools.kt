@@ -43,11 +43,13 @@ val airportTools: List<ToolDefinition> by lazy { loadAirportTools() }
 
 private const val TOOLS_RESOURCE_PATH = "/airport-tools.json"
 
+private val toolJson = Json { ignoreUnknownKeys = true }
+
 private fun loadAirportTools(): List<ToolDefinition> {
     val stream = ToolDefinition::class.java.getResourceAsStream(TOOLS_RESOURCE_PATH)
         ?: throw AirportDataException("Tool definitions resource not found: $TOOLS_RESOURCE_PATH")
     val text = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-    return Json.decodeFromString<List<ToolDefinition>>(text)
+    return toolJson.decodeFromString<List<ToolDefinition>>(text)
 }
 
 internal fun JsonObject.toPlainMap(): Map<String, Any?> = entries.associate { (k, v) -> k to v.toPlainValue() }
@@ -117,7 +119,7 @@ internal object AirportToolExecutor {
             api.getAirportsByTimezone(args["timezone"] as String)
         },
         "findAirports" { api, args ->
-            api.findAirportsCompiled(AirportFilters.compileMap(pickFilters(args)))
+            api.findAirportsCompiled(AirportFilters.compileMap(pickFilters("findAirports", args)))
         },
         "getAirportStatsByCountry" { api, args ->
             api.getAirportStatsByCountry(args["countryCode"] as String)
@@ -144,7 +146,7 @@ internal object AirportToolExecutor {
             api.findNearestAirportCompiled(
                 lat = args.requiredDouble("lat"),
                 lon = args.requiredDouble("lon"),
-                filters = AirportFilters.compileMap(pickFilters(args))
+                filters = AirportFilters.compileMap(pickFilters("findNearestAirport", args))
             )
         },
         "validateIataCode" { api, args ->
@@ -154,7 +156,7 @@ internal object AirportToolExecutor {
             api.validateIcaoCode(args["code"] as String)
         },
         "getAirportCount" { api, args ->
-            api.getAirportCountCompiled(AirportFilters.compileMap(pickFilters(args)))
+            api.getAirportCountCompiled(AirportFilters.compileMap(pickFilters("getAirportCount", args)))
         },
         "isAirportOperational" { api, args ->
             api.isAirportOperational(args["code"] as String)
@@ -185,8 +187,8 @@ internal object AirportToolExecutor {
             api.getLocalTime(args["code"] as String, parseInstant(args["date"] as String?))
         },
         "formatAirportTime" { api, args ->
-            val hasDateStyle = args.containsKey("dateStyle")
-            val hasTimeStyle = args.containsKey("timeStyle")
+            val hasDateStyle = args["dateStyle"] != null
+            val hasTimeStyle = args["timeStyle"] != null
             val dateStyle = (args["dateStyle"] as String?)?.let { FormatStyle.valueOf(it.uppercase(Locale.ROOT)) }
                 ?: if (hasTimeStyle) null else FormatStyle.MEDIUM
             val timeStyle = (args["timeStyle"] as String?)?.let { FormatStyle.valueOf(it.uppercase(Locale.ROOT)) }
@@ -222,12 +224,14 @@ internal object AirportToolExecutor {
         return handler(api, canonicalToolArgs(schema, args))
     }
 
-    private fun pickFilters(args: Map<String, Any?>): Map<String, Any?> {
+    private fun pickFilters(toolName: String, args: Map<String, Any?>): Map<String, Any?> {
+        val declared = schemasByName[toolName]?.parameters?.get("properties")?.jsonObject?.keys.orEmpty()
         val picked = mutableMapOf<String, Any?>()
         for (key in AirportFilters.ALLOWED_KEYS) {
-            if (args.containsKey(key)) {
-                picked[key] = args[key]
-            }
+            if (!args.containsKey(key)) continue
+            val value = args[key]
+            if (value == null && key in declared) continue
+            picked[key] = value
         }
         return picked
     }
@@ -272,7 +276,7 @@ internal object AirportToolExecutor {
 
     internal fun validateToolArgs(tool: ToolDefinition, args: Map<String, Any?>): List<String> {
         val properties = tool.parameters["properties"]?.jsonObject ?: JsonObject(emptyMap())
-        val required = tool.parameters["required"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty()
+        val required = tool.parameters["required"]?.jsonArray?.map { it.jsonPrimitive.content }?.toSet().orEmpty()
         val problems = mutableListOf<String>()
 
         for (key in required) {
@@ -281,11 +285,14 @@ internal object AirportToolExecutor {
             }
         }
 
-        // Check every declared property. Undeclared arguments pass through unchecked
-        // (matching airport-data-js) so extra filter keys like `city` or `faa_code` still work.
+        // Check every declared property. Optional null values are treated as omitted
+        // (common in LLM tool calls). Undeclared arguments pass through unchecked so
+        // extra filter keys like `city` or `faa_code` still work.
         for ((key, propElement) in properties) {
             if (!args.containsKey(key)) continue
-            val problem = checkProperty(key, args[key], propElement.jsonObject)
+            val value = args[key]
+            if (value == null && key !in required) continue
+            val problem = checkProperty(key, value, propElement.jsonObject)
             if (problem != null) problems.add(problem)
         }
 

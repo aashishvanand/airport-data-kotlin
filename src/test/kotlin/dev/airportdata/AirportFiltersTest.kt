@@ -95,6 +95,18 @@ class AirportFiltersTest {
     }
 
     @Test
+    fun `findNearestAirport rejects non-finite coordinates`() {
+        for (bad in listOf(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)) {
+            assertFailsWith<AirportDataException> {
+                airportData.findNearestAirport(bad, 0.0)
+            }
+            assertFailsWith<AirportDataException> {
+                airportData.findNearestAirport(0.0, bad)
+            }
+        }
+    }
+
+    @Test
     fun `findNearestAirport returns null when nothing matches`() {
         assertNull(airportData.findNearestAirport(0.0, 0.0, AirportFilters(countryCode = "ZZ")))
         @Suppress("DEPRECATION")
@@ -104,11 +116,19 @@ class AirportFiltersTest {
     @Test
     fun `no-arg and null overloads resolve unambiguously`() {
         val total = airportData.getAirportCount()
-        assertEquals(total, airportData.getAirportCount(null))
         assertEquals(total, airportData.getAirportCount(AirportFilters()))
         assertEquals(total, airportData.findAirports().size)
         assertNotNull(airportData.findNearestAirport(1.35019, 103.994003))
+
+        val nullMap: Map<String, Any>? = null
+        @Suppress("DEPRECATION")
+        assertEquals(total, airportData.getAirportCount(null))
+        @Suppress("DEPRECATION")
+        assertEquals(total, airportData.getAirportCount(nullMap))
+        @Suppress("DEPRECATION")
         assertNotNull(airportData.findNearestAirport(1.35019, 103.994003, null))
+        @Suppress("DEPRECATION")
+        assertNotNull(airportData.findNearestAirport(1.35019, 103.994003, nullMap))
     }
 
     @Test
@@ -170,9 +190,11 @@ class AirportFiltersTest {
         assertEquals(scheduledFalse, airportData.getAirportCount(mapOf("scheduled_service" to "FALSE")))
 
         val missingElev = airportData.findAirports(mapOf("elevation_ft" to null))
+        assertTrue(missingElev.isNotEmpty())
         assertTrue(missingElev.all { it.elevationFt == null })
 
         val missingRunway = airportData.findAirports(mapOf("runway_length" to null))
+        assertTrue(missingRunway.isNotEmpty())
         assertTrue(missingRunway.all { it.runwayLength == null })
     }
 }

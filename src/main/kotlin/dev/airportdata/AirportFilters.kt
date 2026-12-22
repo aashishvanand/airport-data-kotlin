@@ -330,23 +330,23 @@ internal data class CompiledFilters(
             minRunwayFt == null
 
     fun matches(candidate: Airport): Boolean {
-        if (iata != null && candidate.iata.uppercase() != iata) return false
-        if (icao != null && candidate.icao.uppercase() != icao) return false
-        if (faaCode != null && candidate.faaCode.uppercase() != faaCode) return false
+        if (iata != null && !candidate.iata.equals(iata, ignoreCase = true)) return false
+        if (icao != null && !candidate.icao.equals(icao, ignoreCase = true)) return false
+        if (faaCode != null && !candidate.faaCode.equals(faaCode, ignoreCase = true)) return false
         if (time != null && tzKey(candidate.time) != time) return false
         if (utc != null && candidate.utc != utc) return false
-        if (countryCode != null && candidate.countryCode.uppercase() != countryCode) return false
-        if (continent != null && candidate.continent.uppercase() != continent) return false
+        if (countryCode != null && !candidate.countryCode.equals(countryCode, ignoreCase = true)) return false
+        if (continent != null && !candidate.continent.equals(continent, ignoreCase = true)) return false
         if (airport != null && candidate.airport != airport) return false
         if (city != null && candidate.city != city) return false
-        if (cityCode != null && candidate.cityCode.uppercase() != cityCode) return false
+        if (cityCode != null && !candidate.cityCode.equals(cityCode, ignoreCase = true)) return false
         if (latitude != null && candidate.latitude != latitude) return false
         if (longitude != null && candidate.longitude != longitude) return false
         if (matchNullElevation && candidate.elevationFt != null) return false
         if (elevationFt != null && candidate.elevationFt?.toDouble() != elevationFt) return false
         if (type != null) {
             if (type == "airport") {
-                if (!candidate.type.lowercase().contains("airport")) return false
+                if (!candidate.type.contains("airport", ignoreCase = true)) return false
             } else if (!candidate.type.equals(type, ignoreCase = true)) {
                 return false
             }
