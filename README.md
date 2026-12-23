@@ -481,6 +481,21 @@ Checks if an airport has scheduled commercial service.
 airportData.isAirportOperational("SIN") // true
 ```
 
+### LLM Tools
+
+#### `airportTools: List<ToolDefinition>`
+JSON Schema definitions of 28 library functions for OpenAI function calling, Anthropic tool use, LangChain and similar. Each has a `name`, a `description` and `parameters` (a kotlinx.serialization `JsonObject`). They match `airport-data-js/tools`.
+
+#### `executeTool(name: String, args: Map<String, Any?> = emptyMap()): Any?`
+Runs a tool call by name and returns the result of the matching function. `args` can also be a `JsonObject`.
+
+```kotlin
+val airports = airportData.executeTool("search", mapOf("query" to "New York", "limit" to 3))
+val offset = airportData.executeTool("getUtcOffset", mapOf("code" to "LHR", "date" to "2026-07-01")) // 1.0
+```
+
+Unknown tool names and arguments that don't match the schema throw `AirportDataException`. Optional arguments may be `null`. Undeclared arguments are not rejected, as in airport-data-js. Dates are ISO 8601; without an offset they are read as UTC, and a date alone means midnight.
+
 ## Error Handling
 
 Functions throw `AirportDataException` for invalid input or when no data is found.

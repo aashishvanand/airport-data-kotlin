@@ -11,6 +11,7 @@ Changes follow [airport-data-js](https://github.com/aashishvanand/airport-data-j
 ### 🆕 New Features
 
 - **Typed `AirportFilters`** (with a Java builder) for `findAirports`, `findNearestAirport` and `getAirportCount`, covering every airport-data-js filter, including `time` with retired time zone spellings.
+- **LLM tools**: `airportTools` has JSON Schema definitions of 28 functions, the same as airport-data-js, and `executeTool` validates and runs a tool call by name.
 
 ### ⚠️ Breaking Changes
 

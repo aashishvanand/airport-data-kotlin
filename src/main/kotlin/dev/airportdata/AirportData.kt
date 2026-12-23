@@ -1,6 +1,7 @@
 package dev.airportdata
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import java.io.InputStreamReader
 import java.time.DateTimeException
 import java.time.Instant
@@ -367,7 +368,7 @@ class AirportData {
     ): NearestAirportResult? =
         findNearestAirportCompiled(lat, lon, filters?.let { AirportFilters.compileMap(it) })
 
-    private fun findNearestAirportCompiled(
+    internal fun findNearestAirportCompiled(
         lat: Double,
         lon: Double,
         filters: CompiledFilters?
@@ -495,7 +496,7 @@ class AirportData {
     fun findAirports(filters: Map<String, Any?>): List<Airport> =
         findAirportsCompiled(AirportFilters.compileMap(filters))
 
-    private fun findAirportsCompiled(filters: CompiledFilters): List<Airport> =
+    internal fun findAirportsCompiled(filters: CompiledFilters): List<Airport> =
         // Copy: the decoded dataset is a mutable list, and the indexes rely on its positions.
         if (filters.isEmpty) airports.toList() else airports.filter { filters.matches(it) }
 
@@ -712,7 +713,7 @@ class AirportData {
     fun getAirportCount(filters: Map<String, Any?>?): Int =
         if (filters == null) airports.size else getAirportCountCompiled(AirportFilters.compileMap(filters))
 
-    private fun getAirportCountCompiled(filters: CompiledFilters): Int =
+    internal fun getAirportCountCompiled(filters: CompiledFilters): Int =
         if (filters.isEmpty) airports.size else airports.count { filters.matches(it) }
 
     /**
@@ -878,6 +879,33 @@ class AirportData {
             throw AirportDataException("Invalid date/time format: ${e.message}")
         }
     }
+
+    // ========================================================================
+    // LLM Tool Execution
+    // ========================================================================
+
+    /**
+     * Executes an LLM tool call by name using the JSON Schema definitions in [airportTools].
+     *
+     * Validates arguments against the tool's schema (required fields, types, ranges, lengths,
+     * patterns, enums, and array bounds) before dispatching to the corresponding method.
+     *
+     * @param name One of the tool names in [airportTools]
+     * @param args Argument map shaped like the tool's JSON Schema
+     * @return The return value of the underlying [AirportData] method
+     * @throws AirportDataException if the tool name is unknown or arguments fail validation
+     */
+    @JvmOverloads
+    fun executeTool(name: String, args: Map<String, Any?> = emptyMap()): Any? =
+        AirportToolExecutor.execute(this, name, args)
+
+    /**
+     * Executes an LLM tool call by name using a kotlinx.serialization [JsonObject] of arguments.
+     *
+     * @throws AirportDataException if the tool name is unknown or arguments fail validation
+     */
+    fun executeTool(name: String, args: JsonObject): Any? =
+        AirportToolExecutor.execute(this, name, args.toPlainMap())
 
     // ========================================================================
     // Internal Helpers
