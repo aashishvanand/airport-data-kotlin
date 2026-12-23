@@ -59,9 +59,10 @@ internal class AirportDataset(load: () -> List<Airport>) {
     /** Matching airports in dataset order, checking only the smallest index that applies. */
     fun matching(filters: CompiledFilters): Sequence<Airport> {
         if (filters.isEmpty) return airports.asSequence()
-        // An empty value matches airports without the field, which the indexes leave out.
+        // An empty value matches airports without the field, which the indexes leave out. Some letters
+        // outside ASCII equal an ASCII one when case is ignored, which an exact lookup would miss.
         fun lookup(index: Map<String, List<Int>>, key: String?): List<Int>? =
-            if (key.isNullOrEmpty()) null else index[key].orEmpty()
+            if (key.isNullOrEmpty() || key.any { it > '\u007F' }) null else index[key].orEmpty()
 
         val candidates = listOfNotNull(
             lookup(iataIndex, filters.iata),

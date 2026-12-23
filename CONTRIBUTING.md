@@ -104,7 +104,8 @@ Monitor progress at: https://github.com/aashishvanand/airport-data-kotlin/action
 
 Once the workflow completes, verify the deployment at: https://central.sonatype.com/publishing/deployments
 
-The artifact typically becomes resolvable via `mavenCentral()` within 30 minutes.
+Check that both `airport-data` and `airport-data-lite` have the new version. They typically become resolvable via
+`mavenCentral()` within 30 minutes. If a later job failed, use "Re-run failed jobs": it does not upload to Central again.
 
 ## Version Guidelines
 
