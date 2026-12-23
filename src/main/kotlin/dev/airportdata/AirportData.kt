@@ -1,8 +1,6 @@
 package dev.airportdata
 
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
-import java.io.InputStreamReader
 import java.time.DateTimeException
 import java.time.Instant
 import java.time.LocalDateTime
@@ -11,14 +9,15 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
-import java.util.zip.GZIPInputStream
-import kotlin.math.*
+import kotlin.math.abs
+import kotlin.math.min
 
 /**
  * A comprehensive library for retrieving airport information by IATA codes, ICAO codes,
  * and various other criteria. Provides easy access to a large dataset of airports worldwide.
  *
- * Thread-safe: uses lazy initialization for data loading and index building.
+ * Thread-safe. The dataset and its indexes are loaded on first use and shared by every
+ * instance in the process, so creating more than one costs nothing.
  *
  * Usage:
  * ```kotlin
@@ -26,110 +25,28 @@ import kotlin.math.*
  * val airport = airportData.getAirportByIata("SIN")
  * ```
  */
-class AirportData {
+class AirportData internal constructor(private val dataset: AirportDataset) {
 
-    private val json = Json {
-        ignoreUnknownKeys = true
-        isLenient = true
-        coerceInputValues = true
-    }
+    constructor() : this(AirportDataset.shared)
 
-    // Lazy-loaded airport list and indexes
-    private val airports: List<Airport> by lazy { loadAirports() }
-    private val iataIndex: Map<String, List<Int>> by lazy { buildIataIndex() }
-    private val icaoIndex: Map<String, List<Int>> by lazy { buildIcaoIndex() }
-    private val countryIndex: Map<String, List<Int>> by lazy { buildCountryIndex() }
-    private val continentIndex: Map<String, List<Int>> by lazy { buildContinentIndex() }
-    private val typeIndex: Map<String, List<Int>> by lazy { buildTypeIndex() }
-    private val timezoneIndex: Map<String, List<Int>> by lazy { buildTimezoneIndex() }
-    private val searchIndex: SearchIndex by lazy { SearchIndex(airports) }
+    private val airports: List<Airport> get() = dataset.airports
+    private val iataIndex get() = dataset.iataIndex
+    private val icaoIndex get() = dataset.icaoIndex
+    private val countryIndex get() = dataset.countryIndex
+    private val continentIndex get() = dataset.continentIndex
+    private val typeIndex get() = dataset.typeIndex
+    private val timezoneIndex get() = dataset.timezoneIndex
+    private val searchIndex get() = dataset.searchIndex
 
     companion object {
-        private const val EARTH_RADIUS_KM = 6371.0
-        private const val RESOURCE_PATH = "/airports.json.gz"
+        private const val DEFAULT_RADIUS_KM = 100.0
+        private const val MAX_CITY_LENGTH = 100
+        private const val MAX_LARGEST = 1000
+        private const val MAX_BULK_CODES = 500
+        private const val MAX_MATRIX_CODES = 100
         private val IATA_REGEX = Regex("^[A-Z]{3}$")
         private val ICAO_REGEX = Regex("^[A-Z0-9]{4}$")
-        private val COUNTRY_CODE_REGEX = Regex("^[A-Za-z]{2}$")
-    }
-
-    // ========================================================================
-    // Data Loading
-    // ========================================================================
-
-    private fun loadAirports(): List<Airport> {
-        val inputStream = this::class.java.getResourceAsStream(RESOURCE_PATH)
-            ?: throw AirportDataException("Airport data resource not found: $RESOURCE_PATH")
-
-        val gzipStream = GZIPInputStream(inputStream)
-        val reader = InputStreamReader(gzipStream, Charsets.UTF_8)
-        val jsonString = reader.use { it.readText() }
-
-        return json.decodeFromString<List<Airport>>(jsonString)
-    }
-
-    // ========================================================================
-    // Index Building
-    // ========================================================================
-
-    private fun buildIataIndex(): Map<String, List<Int>> {
-        val index = mutableMapOf<String, MutableList<Int>>()
-        airports.forEachIndexed { i, airport ->
-            if (airport.iata.isNotEmpty()) {
-                index.getOrPut(airport.iata.uppercase()) { mutableListOf() }.add(i)
-            }
-        }
-        return index
-    }
-
-    private fun buildIcaoIndex(): Map<String, List<Int>> {
-        val index = mutableMapOf<String, MutableList<Int>>()
-        airports.forEachIndexed { i, airport ->
-            if (airport.icao.isNotEmpty()) {
-                index.getOrPut(airport.icao.uppercase()) { mutableListOf() }.add(i)
-            }
-        }
-        return index
-    }
-
-    private fun buildCountryIndex(): Map<String, List<Int>> {
-        val index = mutableMapOf<String, MutableList<Int>>()
-        airports.forEachIndexed { i, airport ->
-            if (airport.countryCode.isNotEmpty()) {
-                index.getOrPut(airport.countryCode.uppercase()) { mutableListOf() }.add(i)
-            }
-        }
-        return index
-    }
-
-    private fun buildContinentIndex(): Map<String, List<Int>> {
-        val index = mutableMapOf<String, MutableList<Int>>()
-        airports.forEachIndexed { i, airport ->
-            if (airport.continent.isNotEmpty()) {
-                index.getOrPut(airport.continent.uppercase()) { mutableListOf() }.add(i)
-            }
-        }
-        return index
-    }
-
-    private fun buildTypeIndex(): Map<String, List<Int>> {
-        val index = mutableMapOf<String, MutableList<Int>>()
-        airports.forEachIndexed { i, airport ->
-            if (airport.type.isNotEmpty()) {
-                index.getOrPut(airport.type.lowercase()) { mutableListOf() }.add(i)
-            }
-        }
-        return index
-    }
-
-    private fun buildTimezoneIndex(): Map<String, List<Int>> {
-        val index = mutableMapOf<String, MutableList<Int>>()
-        airports.forEachIndexed { i, airport ->
-            if (airport.time.isNotEmpty()) {
-                // Keyed by current name, so Europe/Kiev and Europe/Kyiv find the same airports.
-                index.getOrPut(tzKey(airport.time)) { mutableListOf() }.add(i)
-            }
-        }
-        return index
+        private val TWO_LETTERS_REGEX = Regex("^[A-Z]{2}$")
     }
 
     // ========================================================================
@@ -145,8 +62,8 @@ class AirportData {
      */
     fun getAirportByIata(iataCode: String): List<Airport> {
         val code = iataCode.trim().uppercase()
-        if (code.length != 3) {
-            throw AirportDataException("Invalid IATA code format: $iataCode. Must be 3 characters.")
+        if (!IATA_REGEX.matches(code)) {
+            throw AirportDataException("Invalid IATA code format: $iataCode. Must be 3 letters.")
         }
 
         val indices = iataIndex[code]
@@ -164,8 +81,8 @@ class AirportData {
      */
     fun getAirportByIcao(icaoCode: String): List<Airport> {
         val code = icaoCode.trim().uppercase()
-        if (code.length != 4) {
-            throw AirportDataException("Invalid ICAO code format: $icaoCode. Must be 4 characters.")
+        if (!ICAO_REGEX.matches(code)) {
+            throw AirportDataException("Invalid ICAO code format: $icaoCode. Must be 4 letters or digits.")
         }
 
         val indices = icaoIndex[code]
@@ -225,11 +142,11 @@ class AirportData {
         if (options.types != null && (options.types.isEmpty() || options.types.any { it.isBlank() })) {
             throw AirportDataException("Invalid types. Expected a non-empty list of airport type strings.")
         }
-        val countryCode = options.countryCode?.trim()?.let { cc ->
-            if (!COUNTRY_CODE_REGEX.matches(cc)) {
+        val countryCode = options.countryCode?.trim()?.uppercase()?.let { cc ->
+            if (!TWO_LETTERS_REGEX.matches(cc)) {
                 throw AirportDataException("Invalid countryCode. Expected a 2-letter country code, e.g. 'GB'.")
             }
-            cc.uppercase()
+            cc
         }
         return searchIndex.rank(query, options, countryCode).map {
             AirportSearchResult(airports[it.index], Math.round(it.score * 100) / 100.0, it.matchType)
@@ -244,13 +161,16 @@ class AirportData {
      * Some airports list the municipality they are in rather than the metro area they serve
      * (EWR is "Newark"); use [getAirportsByCityCode] for metro areas.
      *
-     * @param city City name (e.g. "London", "São Paulo", "sao paulo")
+     * @param city City name of at most 100 characters (e.g. "London", "São Paulo", "sao paulo")
      * @return Matching airports (empty if none)
-     * @throws AirportDataException if the city is blank
+     * @throws AirportDataException if the city is blank or too long
      */
     fun getAirportsByCity(city: String): List<Airport> {
-        val key = TextNormalizer.normalize(city)
-        if (key.isEmpty()) throw AirportDataException("City must be a non-empty string.")
+        // Length first, so an oversized string is never normalized.
+        val key = if (city.length > MAX_CITY_LENGTH) "" else TextNormalizer.normalize(city)
+        if (key.isEmpty()) {
+            throw AirportDataException("City must be a non-empty string of at most $MAX_CITY_LENGTH characters.")
+        }
         return searchIndex.byCity(key)
     }
 
@@ -279,13 +199,18 @@ class AirportData {
      *
      * @param lat Latitude of the center point
      * @param lon Longitude of the center point
-     * @param radiusKm Radius in kilometers
+     * @param radiusKm Radius in kilometers (default 100)
      * @param limit Optional maximum number of results (the nearest ones)
      * @return Airports within the radius, nearest first. Use [findNearbyAirportsWithDistance] for distances.
      * @throws AirportDataException if coordinates, radius or limit are invalid
      */
     @JvmOverloads
-    fun findNearbyAirports(lat: Double, lon: Double, radiusKm: Double, limit: Int? = null): List<Airport> =
+    fun findNearbyAirports(
+        lat: Double,
+        lon: Double,
+        radiusKm: Double = DEFAULT_RADIUS_KM,
+        limit: Int? = null
+    ): List<Airport> =
         findNearbyAirportsWithDistance(lat, lon, radiusKm, limit).map { it.airport }
 
     /**
@@ -295,27 +220,20 @@ class AirportData {
     fun findNearbyAirportsWithDistance(
         lat: Double,
         lon: Double,
-        radiusKm: Double,
+        radiusKm: Double = DEFAULT_RADIUS_KM,
         limit: Int? = null
     ): List<NearestAirportResult> {
-        if (lat < -90 || lat > 90) {
-            throw AirportDataException("Latitude must be between -90 and 90.")
-        }
-        if (lon < -180 || lon > 180) {
-            throw AirportDataException("Longitude must be between -180 and 180.")
-        }
-        if (radiusKm <= 0) {
-            throw AirportDataException("Radius must be positive.")
+        requireCoordinates(lat, lon)
+        if (!radiusKm.isFinite() || radiusKm <= 0) {
+            throw AirportDataException("Radius must be a positive finite number.")
         }
         if (limit != null && limit < 1) {
             throw AirportDataException("Invalid limit. Must be a positive integer.")
         }
 
-        val results = airports.mapNotNull { airport ->
-            val distance = haversineDistance(lat, lon, airport.latitude, airport.longitude)
-            if (distance <= radiusKm) NearestAirportResult(airport, distance) else null
-        }.sortedBy { it.distance }
-        return if (limit != null) results.take(limit) else results
+        val hits = dataset.within(lat, lon, radiusKm)
+        return (if (limit != null) hits.take(limit) else hits)
+            .map { NearestAirportResult(airports[it.index], it.distance) }
     }
 
     /**
@@ -332,7 +250,7 @@ class AirportData {
         val airport2 = resolveAirport(code2)
             ?: throw AirportDataException("Airport not found for code: $code2")
 
-        return haversineDistance(
+        return AirportDataset.haversineKm(
             airport1.latitude, airport1.longitude,
             airport2.latitude, airport2.longitude
         )
@@ -344,7 +262,8 @@ class AirportData {
      * @param lat Latitude
      * @param lon Longitude
      * @param filters Optional filter criteria (see [AirportFilters])
-     * @return The nearest airport with a distance field, or null if no airports match
+     * @return The nearest airport with its distance in kilometers, rounded to 2 decimals,
+     *   or null if no airports match
      * @throws AirportDataException if coordinates or filters are invalid
      */
     @JvmOverloads
@@ -373,31 +292,35 @@ class AirportData {
         lon: Double,
         filters: CompiledFilters?
     ): NearestAirportResult? {
-        if (!lat.isFinite() || lat < -90 || lat > 90) {
-            throw AirportDataException("Latitude must be between -90 and 90.")
-        }
-        if (!lon.isFinite() || lon < -180 || lon > 180) {
-            throw AirportDataException("Longitude must be between -180 and 180.")
-        }
+        requireCoordinates(lat, lon)
 
-        val candidates = if (filters != null && !filters.isEmpty) {
-            airports.asSequence().filter { filters.matches(it) }
-        } else {
-            airports.asSequence()
+        if (filters == null || filters.isEmpty) {
+            return dataset.nearest(lat, lon)?.let { nearestResult(airports[it.index], it.distance) }
         }
 
         var nearestAirport: Airport? = null
         var nearestDistance = Double.MAX_VALUE
-
-        for (airport in candidates) {
-            val dist = haversineDistance(lat, lon, airport.latitude, airport.longitude)
-            if (dist < nearestDistance) {
-                nearestDistance = dist
+        for (airport in dataset.matching(filters)) {
+            val distance = AirportDataset.haversineKm(lat, lon, airport.latitude, airport.longitude)
+            if (distance < nearestDistance) {
+                nearestDistance = distance
                 nearestAirport = airport
             }
         }
+        return nearestAirport?.let { nearestResult(it, nearestDistance) }
+    }
 
-        return nearestAirport?.let { NearestAirportResult(it, nearestDistance) }
+    private fun nearestResult(airport: Airport, distance: Double) =
+        NearestAirportResult(airport, Math.round(distance * 100) / 100.0)
+
+    private fun requireCoordinates(lat: Double, lon: Double) {
+        // NaN is in no range, so it fails here too.
+        if (lat !in -90.0..90.0) {
+            throw AirportDataException("Latitude must be a finite number between -90 and 90.")
+        }
+        if (lon !in -180.0..180.0) {
+            throw AirportDataException("Longitude must be a finite number between -180 and 180.")
+        }
     }
 
     // ========================================================================
@@ -439,13 +362,14 @@ class AirportData {
      *
      * When type is "airport", returns large_airport, medium_airport, and small_airport combined.
      *
-     * @param type Airport type (large_airport, medium_airport, small_airport, heliport, seaplane_base, or "airport" for all)
+     * @param type Airport type (large_airport, medium_airport, small_airport, heliport, seaplane_base, closed, or "airport" for the first three)
      * @param limit Optional maximum number of results
      * @return List of airports matching the type
-     * @throws AirportDataException if the limit is not positive
+     * @throws AirportDataException if the type is blank or the limit is not positive
      */
     @JvmOverloads
     fun getAirportsByType(type: String, limit: Int? = null): List<Airport> {
+        if (type.isBlank()) throw AirportDataException("Type must be a non-empty string.")
         if (limit != null && limit < 1) {
             throw AirportDataException("Invalid limit. Must be a positive integer.")
         }
@@ -465,15 +389,13 @@ class AirportData {
      * Finds all airports within a specific timezone.
      *
      * @param timezone IANA timezone identifier (e.g., "Europe/London")
-     * @return List of airports in the timezone
-     * @throws AirportDataException if no airports are found
+     * @return List of airports in the timezone (empty if none)
+     * @throws AirportDataException if the timezone is blank
      */
     fun getAirportsByTimezone(timezone: String): List<Airport> {
         val tz = timezone.trim()
-        val indices = timezoneIndex[tzKey(tz)]
-            ?: throw AirportDataException("No airports found for timezone: $timezone")
-
-        return indices.map { airports[it] }
+        if (tz.isEmpty()) throw AirportDataException("Timezone must be a non-empty string.")
+        return timezoneIndex[tzKey(tz)].orEmpty().map { airports[it] }
     }
 
     /**
@@ -497,8 +419,8 @@ class AirportData {
         findAirportsCompiled(AirportFilters.compileMap(filters))
 
     internal fun findAirportsCompiled(filters: CompiledFilters): List<Airport> =
-        // Copy: the decoded dataset is a mutable list, and the indexes rely on its positions.
-        if (filters.isEmpty) airports.toList() else airports.filter { filters.matches(it) }
+        // Always a copy: the dataset is shared, and the indexes rely on its positions.
+        dataset.matching(filters).toMutableList()
 
     // ========================================================================
     // Advanced Functions
@@ -546,15 +468,14 @@ class AirportData {
      *
      * @param countryCode 2-letter ISO country code
      * @return CountryStats with total, byType, withScheduledService, averageRunwayLength, averageElevation, timezones
-     * @throws AirportDataException if no airports are found for the country
+     * @throws AirportDataException if the code is not 2 letters or no airports are found for the country
      */
     fun getAirportStatsByCountry(countryCode: String): CountryStats {
-        val code = countryCode.trim().uppercase()
+        val code = requireCountryCode(countryCode)
         val indices = countryIndex[code]
             ?: throw AirportDataException("No airports found for country code: $countryCode")
 
-        val countryAirports = indices.map { airports[it] }
-        return computeCountryStats(countryAirports)
+        return computeCountryStats(indices.map { airports[it] })
     }
 
     /**
@@ -562,44 +483,43 @@ class AirportData {
      *
      * @param continentCode 2-letter continent code
      * @return ContinentStats with total, byType, byCountry, withScheduledService, averageRunwayLength, averageElevation, timezones
-     * @throws AirportDataException if no airports are found for the continent
+     * @throws AirportDataException if the code is not 2 letters or no airports are found for the continent
      */
     fun getAirportStatsByContinent(continentCode: String): ContinentStats {
-        val code = continentCode.trim().uppercase()
+        val code = requireContinentCode(continentCode)
         val indices = continentIndex[code]
             ?: throw AirportDataException("No airports found for continent code: $continentCode")
 
-        val continentAirports = indices.map { airports[it] }
-        return computeContinentStats(continentAirports)
+        return computeContinentStats(indices.map { airports[it] })
     }
 
     /**
      * Gets the largest airports on a continent sorted by runway length or elevation.
      *
      * @param continentCode 2-letter continent code
-     * @param limit Maximum number of airports to return (default 10)
+     * @param limit Maximum number of airports to return (1-1000, default 10)
      * @param sortBy Sort criteria: "runway" or "elevation" (default "runway")
      * @return List of airports sorted by the specified criteria
+     * @throws AirportDataException if an argument is invalid or no airports are found for the continent
      */
+    @JvmOverloads
     fun getLargestAirportsByContinent(
         continentCode: String,
         limit: Int = 10,
         sortBy: String = "runway"
     ): List<Airport> {
-        val code = continentCode.trim().uppercase()
-        val indices = continentIndex[code]
-            ?: throw AirportDataException("No airports found for continent code: $continentCode")
-
-        val continentAirports = indices.map { airports[it] }
-
-        return when (sortBy.lowercase()) {
-            "elevation" -> continentAirports
-                .sortedByDescending { it.elevationFt ?: 0 }
-                .take(limit)
-            else -> continentAirports
-                .sortedByDescending { it.runwayLength ?: 0 }
-                .take(limit)
+        val code = requireContinentCode(continentCode)
+        if (limit !in 1..MAX_LARGEST) {
+            throw AirportDataException("Invalid limit. Must be an integer between 1 and $MAX_LARGEST.")
         }
+        val byElevation = when (sortBy.trim().lowercase()) {
+            "runway" -> false
+            "elevation" -> true
+            else -> throw AirportDataException("Invalid sortBy value: $sortBy. Must be 'runway' or 'elevation'.")
+        }
+        val sorted = dataset.largestOnContinent(code, byElevation)
+            ?: throw AirportDataException("No airports found for continent code: $continentCode")
+        return sorted.take(limit)
     }
 
     // ========================================================================
@@ -609,29 +529,40 @@ class AirportData {
     /**
      * Fetches multiple airports by their IATA or ICAO codes in one call.
      *
-     * @param codes List of IATA or ICAO codes
+     * @param codes List of IATA or ICAO codes (maximum 500)
      * @return List of Airport objects (null for codes not found), maintaining input order
+     * @throws AirportDataException if more than 500 codes are given
      */
     fun getMultipleAirports(codes: List<String>): List<Airport?> {
+        if (codes.size > MAX_BULK_CODES) {
+            throw AirportDataException("Too many codes requested. Maximum allowed is $MAX_BULK_CODES.")
+        }
         return codes.map { code -> resolveAirport(code) }
     }
 
     /**
      * Calculates distances between all pairs of airports in a list.
      *
-     * @param codes List of IATA or ICAO codes (minimum 2)
+     * @param codes List of IATA or ICAO codes (2-100)
      * @return DistanceMatrix with airport info and distance pairs
-     * @throws AirportDataException if less than 2 codes provided or any code is invalid
+     * @throws AirportDataException if there are fewer than 2 or more than 100 codes, or any code is not found
+     *   (the message lists every such code)
      */
     fun calculateDistanceMatrix(codes: List<String>): DistanceMatrix {
         if (codes.size < 2) {
             throw AirportDataException("At least 2 airport codes are required for a distance matrix.")
         }
 
-        val resolvedAirports = codes.map { code ->
-            resolveAirport(code)
-                ?: throw AirportDataException("Airport not found for code: $code")
+        if (codes.size > MAX_MATRIX_CODES) {
+            throw AirportDataException("Too many codes for a distance matrix. Maximum allowed is $MAX_MATRIX_CODES.")
         }
+
+        val resolved = codes.map { resolveAirport(it) }
+        val notFound = codes.filterIndexed { i, _ -> resolved[i] == null }
+        if (notFound.isNotEmpty()) {
+            throw AirportDataException("Airport not found for codes: ${notFound.joinToString(", ")}")
+        }
+        val resolvedAirports = resolved.filterNotNull()
 
         val airportInfos = resolvedAirports.mapIndexed { i, airport ->
             AirportInfo(
@@ -652,7 +583,7 @@ class AirportData {
                 if (i == j) {
                     distances[codeI]!![codeJ] = 0.0
                 } else {
-                    val dist = haversineDistance(
+                    val dist = AirportDataset.haversineKm(
                         resolvedAirports[i].latitude, resolvedAirports[i].longitude,
                         resolvedAirports[j].latitude, resolvedAirports[j].longitude
                     )
@@ -714,7 +645,7 @@ class AirportData {
         if (filters == null) airports.size else getAirportCountCompiled(AirportFilters.compileMap(filters))
 
     internal fun getAirportCountCompiled(filters: CompiledFilters): Int =
-        if (filters.isEmpty) airports.size else airports.count { filters.matches(it) }
+        if (filters.isEmpty) airports.size else dataset.matching(filters).count()
 
     /**
      * Checks if an airport has scheduled commercial service.
@@ -923,21 +854,25 @@ class AirportData {
         }
     }
 
-    /**
-     * Haversine formula to calculate the great-circle distance between two points.
-     */
-    private fun haversineDistance(
-        lat1: Double, lon1: Double,
-        lat2: Double, lon2: Double
-    ): Double {
-        val dLat = Math.toRadians(lat2 - lat1)
-        val dLon = Math.toRadians(lon2 - lon1)
-        val a = sin(dLat / 2).pow(2) +
-            cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) *
-            sin(dLon / 2).pow(2)
-        val c = 2 * atan2(sqrt(a), sqrt(1 - a))
-        return EARTH_RADIUS_KM * c
+    private fun requireCountryCode(countryCode: String): String {
+        val code = countryCode.trim().uppercase()
+        if (!TWO_LETTERS_REGEX.matches(code)) {
+            throw AirportDataException("Invalid country code format: $countryCode. Must be 2 letters, e.g. 'US'.")
+        }
+        return code
     }
+
+    private fun requireContinentCode(continentCode: String): String {
+        val code = continentCode.trim().uppercase()
+        if (!TWO_LETTERS_REGEX.matches(code)) {
+            throw AirportDataException("Invalid continent code format: $continentCode. Must be 2 letters, e.g. 'AS'.")
+        }
+        return code
+    }
+
+    /** The mean rounded to a whole number, or 0 without values. */
+    private fun roundedAverage(values: List<Int>): Double =
+        if (values.isEmpty()) 0.0 else Math.round(values.average()).toDouble()
 
     /**
      * Computes country-level statistics.
@@ -948,15 +883,8 @@ class AirportData {
 
         val withScheduledService = countryAirports.count { it.hasScheduledService }
 
-        val runwayLengths = countryAirports.mapNotNull { it.runwayLength }
-        val averageRunwayLength = if (runwayLengths.isNotEmpty()) {
-            runwayLengths.average()
-        } else 0.0
-
-        val elevations = countryAirports.mapNotNull { it.elevationFt }
-        val averageElevation = if (elevations.isNotEmpty()) {
-            elevations.average()
-        } else 0.0
+        val averageRunwayLength = roundedAverage(countryAirports.mapNotNull { it.runwayLength }.filter { it > 0 })
+        val averageElevation = roundedAverage(countryAirports.mapNotNull { it.elevationFt })
 
         val timezones = countryAirports.map { it.time }
             .filter { it.isNotEmpty() }
@@ -986,15 +914,8 @@ class AirportData {
 
         val withScheduledService = continentAirports.count { it.hasScheduledService }
 
-        val runwayLengths = continentAirports.mapNotNull { it.runwayLength }
-        val averageRunwayLength = if (runwayLengths.isNotEmpty()) {
-            runwayLengths.average()
-        } else 0.0
-
-        val elevations = continentAirports.mapNotNull { it.elevationFt }
-        val averageElevation = if (elevations.isNotEmpty()) {
-            elevations.average()
-        } else 0.0
+        val averageRunwayLength = roundedAverage(continentAirports.mapNotNull { it.runwayLength }.filter { it > 0 })
+        val averageElevation = roundedAverage(continentAirports.mapNotNull { it.elevationFt })
 
         val timezones = continentAirports.map { it.time }
             .filter { it.isNotEmpty() }
@@ -1014,7 +935,8 @@ class AirportData {
 }
 
 /**
- * Result of findNearestAirport, wrapping an Airport with its distance.
+ * An airport with its distance in kilometers, from [AirportData.findNearestAirport] or
+ * [AirportData.findNearbyAirportsWithDistance].
  */
 data class NearestAirportResult(
     val airport: Airport,
@@ -1023,10 +945,17 @@ data class NearestAirportResult(
     // Delegate all Airport properties for convenience
     val iata: String get() = airport.iata
     val icao: String get() = airport.icao
+    val faaCode: String get() = airport.faaCode
     val time: String get() = airport.time
+
+    @Deprecated(UTC_DEPRECATION)
+    @Suppress("DEPRECATION")
+    val utc: Double? get() = airport.utc
     val countryCode: String get() = airport.countryCode
     val continent: String get() = airport.continent
     val airportName: String get() = airport.airport
+    val city: String get() = airport.city
+    val cityCode: String get() = airport.cityCode
     val latitude: Double get() = airport.latitude
     val longitude: Double get() = airport.longitude
     val elevationFt: Int? get() = airport.elevationFt

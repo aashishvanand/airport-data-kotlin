@@ -5,7 +5,7 @@ import java.time.format.FormatStyle
 import java.util.Locale
 import kotlin.test.*
 
-/** Expected values come from airport-data-js 4.1.1 on the same dataset. */
+/** Expected values come from airport-data-js 4.2.0 on the same dataset. */
 class JsParityTest {
 
     private val airportData = AirportData()
@@ -31,7 +31,7 @@ class JsParityTest {
             "LON" to listOf("LHR", "LGW", "STN", "LTN", "LCY", "SEN"),
             "heathrow" to listOf("LHR"),
             "frankfrut" to listOf("FRA", "HHN", "KFKR", "FFT", "QEF", "K6B4"),
-            "paris" to listOf("ORY", "CDG", "BVA", "XCR", "JDP", "JPU"),
+            "paris" to listOf("CDG", "ORY", "BVA", "XCR", "JDP", "JPU"),
             "zurich" to listOf("ZRH", "LSMD"),
             "Bombay" to listOf("BOM", "HLBU"),
             "lhr" to listOf("LHR"),
@@ -47,7 +47,7 @@ class JsParityTest {
         cases.forEach { (query, expected) -> assertEquals(expected, search(query), "search($query)") }
 
         val ny = airportData.search("New York")
-        assertEquals(8129.57, ny[0].score)
+        assertEquals(8129.51, ny[0].score)
         assertEquals(MatchType.CITY, ny[0].matchType)
         assertEquals(MatchType.CITY_CODE, ny[1].matchType)
         assertEquals(MatchType.ICAO, airportData.search("KJFK")[0].matchType)
@@ -57,7 +57,7 @@ class JsParityTest {
 
     @Test
     fun `search options and validation`() {
-        assertEquals(listOf("ORY", "CDG", "BVA"), search("paris", SearchOptions(limit = 3, scheduledOnly = true)))
+        assertEquals(listOf("CDG", "ORY", "BVA"), search("paris", SearchOptions(limit = 3, scheduledOnly = true)))
         assertEquals(
             listOf("LHR", "LGW", "STN", "LTN", "LCY"),
             search("london", SearchOptions(countryCode = "gb", types = listOf("large_airport")))
@@ -101,7 +101,7 @@ class JsParityTest {
         assertEquals(listOf("GRU", "CGH", "RTE"), top6("sao paulo"))
         assertEquals(listOf("BOM"), top6("Bombay"))
         assertEquals(listOf("JFK", "LGA", "TSS", "JRA", "NYS", "JRB"), top6("New York"))
-        assertEquals(listOf("ORY", "CDG", "KPRG", "LBG", "PRX", "PHT"), top6("Paris"))
+        assertEquals(listOf("CDG", "ORY", "KPRG", "LBG", "PRX", "PHT"), top6("Paris"))
         assertTrue(top6("Nowhere").isEmpty())
         assertEquals(10, airportData.getAirportsByCity("London").size)
         assertFailsWith<AirportDataException> { airportData.getAirportsByCity(" - ") }
@@ -146,7 +146,7 @@ class JsParityTest {
 
     @Test
     fun `new fields filters and case-insensitive codes`() {
-        assertEquals(18765, airportData.getAirportCount())
+        assertEquals(18766, airportData.getAirportCount())
         val faa = airportData.findAirports(AirportFilters(faaCode = "80f"))
         assertEquals(1, faa.size)
         assertEquals(Triple("ATE", "", "80F"), Triple(faa[0].iata, faa[0].icao, faa[0].faaCode))
@@ -196,9 +196,9 @@ class JsParityTest {
     @Test
     fun searchMatchesMultiWordTypos() {
         for ((query, want, score) in listOf(
-            Triple("John F Kenedy", "JFK", 929.57),
-            Triple("Charles de Gaule", "CDG", 926.81),
-            Triple("Kenedy Internatonal", "JFK", 729.57),
+            Triple("John F Kenedy", "JFK", 929.51),
+            Triple("Charles de Gaule", "CDG", 928.83),
+            Triple("Kenedy Internatonal", "JFK", 729.51),
             Triple("heathrow airprt", "LHR", 927.8),
         )) {
             val top = airportData.search(query)[0]

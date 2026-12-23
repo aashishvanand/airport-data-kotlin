@@ -6,7 +6,8 @@ description: Sync data/airports.json from airport-data-js into airport-data-kotl
 # Update airport data (airport-data-kotlin)
 
 `airport-data-js` is the source of truth for the dataset. This repo ships a copy of it.
-Work from the repo root (`/Users/aashishvanand/Code/airport-data-kotlin`).
+Work from the repo root, with a clone of airport-data-js next to it (`../airport-data-js`).
+`scripts/check-data-drift.sh` shows whether the two datasets differ without needing that clone.
 
 ## 1. Get the new data
 
@@ -49,6 +50,7 @@ These handle numbers, `""`, and `null` (`JsonNull` is a `JsonPrimitive`). `latit
 
 Nothing to commit here. The `compressAirportData` Gradle task gzips `data/airports.json` into
 `src/main/resources/airports.json.gz` at build time, and that file is untracked.
+`compressLiteAirportData` writes the smaller dataset of `airport-data-lite` into `build/`.
 
 ## 4. Check for dependency updates
 
@@ -60,6 +62,7 @@ v org/jetbrains/kotlin/kotlin-gradle-plugin; v org/jetbrains/kotlinx/kotlinx-ser
 curl -s https://services.gradle.org/versions/current | python3 -c 'import json,sys;print(json.load(sys.stdin)["version"])'
 ./gradlew wrapper --gradle-version <ver> && ./gradlew wrapper --gradle-version <ver>   # run twice so the wrapper jar/scripts update too
 ```
+Before a Kotlin upgrade, check that CodeQL supports that version, or `codeql.yml` fails.
 Keep `kotlinx-serialization-json` on a release that matches the Kotlin plugin version. Run `./gradlew build --warning-mode all`
 and fix any deprecations. Check `.github/workflows/*.yml` action versions too.
 
@@ -67,7 +70,8 @@ and fix any deprecations. Check `.github/workflows/*.yml` action versions too.
 
 Add a `CHANGELOG.md` entry for the new version, listing the upstream data fixes.
 
-Bump `version = "X.Y.Z"` in `build.gradle.kts`.
+Bump `version = "X.Y.Z"` in `build.gradle.kts` and in the README's installation section.
+The publish workflow refuses a tag that does not match the version or has no changelog entry.
 
 ## 6. Verify locally (same checks as CI)
 
@@ -89,7 +93,7 @@ untracked local files. Also add any decoder or test file you changed (for exampl
 
 ```bash
 git checkout -b data/sync-X.Y.Z
-git add build.gradle.kts CHANGELOG.md data/airports.json
+git add build.gradle.kts CHANGELOG.md README.md data/airports.json
 git commit -m "feat: sync airport data with airport-data-js and bump version to X.Y.Z"
 git push -u origin HEAD
 gh pr create --base main --fill

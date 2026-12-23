@@ -51,6 +51,9 @@ internal object DoubleOrEmptySerializer : KSerializer<Double?> {
     }
 }
 
+internal const val UTC_DEPRECATION =
+    "A July snapshot that ignores daylight saving time. Use AirportData.getUtcOffset(code, instant)."
+
 /**
  * Represents an airport with all associated data.
  *
@@ -65,7 +68,7 @@ internal object DoubleOrEmptySerializer : KSerializer<Double?> {
  * @property latitude Latitude coordinate
  * @property longitude Longitude coordinate
  * @property elevationFt Elevation in feet (null if not available)
- * @property type Airport type (large_airport, medium_airport, small_airport, heliport, seaplane_base)
+ * @property type Airport type (large_airport, medium_airport, small_airport, heliport, seaplane_base, closed)
  * @property scheduledService Whether the airport has scheduled commercial service ("TRUE" or "FALSE")
  * @property wikipedia Wikipedia URL
  * @property website Airport website URL
@@ -82,6 +85,7 @@ data class Airport(
     val iata: String = "",
     val icao: String = "",
     val time: String = "",
+    @Deprecated(UTC_DEPRECATION)
     @Serializable(with = DoubleOrEmptySerializer::class)
     val utc: Double? = null,
     @SerialName("country_code")
