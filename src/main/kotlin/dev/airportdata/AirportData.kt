@@ -496,7 +496,8 @@ class AirportData {
         findAirportsCompiled(AirportFilters.compileMap(filters))
 
     private fun findAirportsCompiled(filters: CompiledFilters): List<Airport> =
-        if (filters.isEmpty) airports else airports.filter { filters.matches(it) }
+        // Copy: the decoded dataset is a mutable list, and the indexes rely on its positions.
+        if (filters.isEmpty) airports.toList() else airports.filter { filters.matches(it) }
 
     // ========================================================================
     // Advanced Functions
