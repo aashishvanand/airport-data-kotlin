@@ -342,25 +342,47 @@ class AirportData {
      *
      * @param lat Latitude
      * @param lon Longitude
-     * @param filters Optional map of filters (type, country_code, has_scheduled_service)
+     * @param filters Optional filter criteria (see [AirportFilters])
      * @return The nearest airport with a distance field, or null if no airports match
+     * @throws AirportDataException if coordinates or filters are invalid
      */
+    @JvmOverloads
     fun findNearestAirport(
         lat: Double,
         lon: Double,
-        filters: Map<String, Any>? = null
-    ): NearestAirportResult {
-        if (lat < -90 || lat > 90) {
+        filters: AirportFilters = AirportFilters()
+    ): NearestAirportResult? = findNearestAirportCompiled(lat, lon, AirportFilters.compile(filters))
+
+    /**
+     * Finds the single nearest airport to given coordinates using a filter map.
+     * Passing `null` runs without filters.
+     *
+     * @throws AirportDataException if coordinates or filter keys/values are invalid
+     */
+    @Deprecated("Use findNearestAirport(lat, lon, AirportFilters) for compile-time safety.")
+    fun findNearestAirport(
+        lat: Double,
+        lon: Double,
+        filters: Map<String, Any?>?
+    ): NearestAirportResult? =
+        findNearestAirportCompiled(lat, lon, filters?.let { AirportFilters.compileMap(it) })
+
+    private fun findNearestAirportCompiled(
+        lat: Double,
+        lon: Double,
+        filters: CompiledFilters?
+    ): NearestAirportResult? {
+        if (!lat.isFinite() || lat < -90 || lat > 90) {
             throw AirportDataException("Latitude must be between -90 and 90.")
         }
-        if (lon < -180 || lon > 180) {
+        if (!lon.isFinite() || lon < -180 || lon > 180) {
             throw AirportDataException("Longitude must be between -180 and 180.")
         }
 
-        var candidates = airports.asSequence()
-
-        if (filters != null) {
-            candidates = applyFilters(candidates, filters)
+        val candidates = if (filters != null && !filters.isEmpty) {
+            airports.asSequence().filter { filters.matches(it) }
+        } else {
+            airports.asSequence()
         }
 
         var nearestAirport: Airport? = null
@@ -374,11 +396,7 @@ class AirportData {
             }
         }
 
-        if (nearestAirport == null) {
-            throw AirportDataException("No airports found matching the given criteria.")
-        }
-
-        return NearestAirportResult(nearestAirport, nearestDistance)
+        return nearestAirport?.let { NearestAirportResult(it, nearestDistance) }
     }
 
     // ========================================================================
@@ -460,24 +478,26 @@ class AirportData {
     /**
      * Finds airports matching multiple criteria.
      *
-     * Supported filter keys:
-     * - country_code: 2-letter country code
-     * - continent: 2-letter continent code
-     * - type: Airport type string
-     * - has_scheduled_service: Boolean
-     * - min_runway_ft: Minimum runway length in feet (Int)
-     * - city: Exact city name
-     * - city_code: IATA city/metro code (case-insensitive)
-     * - faa_code: FAA location identifier (case-insensitive)
-     *
-     * @param filters Map of filter criteria
+     * @param filters Filter criteria (see [AirportFilters]); defaults to matching all airports
      * @return List of matching airports
+     * @throws AirportDataException if any filter value is invalid (e.g. non-finite number)
      */
-    fun findAirports(filters: Map<String, Any>): List<Airport> {
-        var candidates = airports.asSequence()
-        candidates = applyFilters(candidates, filters)
-        return candidates.toList()
-    }
+    @JvmOverloads
+    fun findAirports(filters: AirportFilters = AirportFilters()): List<Airport> =
+        findAirportsCompiled(AirportFilters.compile(filters))
+
+    /**
+     * Finds airports matching criteria supplied as a map.
+     *
+     * @throws AirportDataException if any filter key is unrecognized or any value has an invalid type
+     */
+    @Deprecated("Use findAirports(AirportFilters) for compile-time safety.")
+    fun findAirports(filters: Map<String, Any?>): List<Airport> =
+        findAirportsCompiled(AirportFilters.compileMap(filters))
+
+    private fun findAirportsCompiled(filters: CompiledFilters): List<Airport> =
+        // Copy: the decoded dataset is a mutable list, and the indexes rely on its positions.
+        if (filters.isEmpty) airports.toList() else airports.filter { filters.matches(it) }
 
     // ========================================================================
     // Advanced Functions
@@ -674,18 +694,26 @@ class AirportData {
     /**
      * Gets the count of airports matching the given filters without fetching all data.
      *
-     * @param filters Optional map of filter criteria (same keys as findAirports)
+     * @param filters Optional filter criteria (see [AirportFilters])
      * @return Count of matching airports
+     * @throws AirportDataException if any filter value is invalid
      */
-    fun getAirportCount(filters: Map<String, Any>? = null): Int {
-        if (filters == null || filters.isEmpty()) {
-            return airports.size
-        }
+    @JvmOverloads
+    fun getAirportCount(filters: AirportFilters = AirportFilters()): Int =
+        getAirportCountCompiled(AirportFilters.compile(filters))
 
-        var candidates = airports.asSequence()
-        candidates = applyFilters(candidates, filters)
-        return candidates.count()
-    }
+    /**
+     * Gets the count of airports matching criteria supplied as a map.
+     * Passing `null` returns the total number of airports.
+     *
+     * @throws AirportDataException if any filter key is unrecognized or any value has an invalid type
+     */
+    @Deprecated("Use getAirportCount(AirportFilters) for compile-time safety.")
+    fun getAirportCount(filters: Map<String, Any?>?): Int =
+        if (filters == null) airports.size else getAirportCountCompiled(AirportFilters.compileMap(filters))
+
+    private fun getAirportCountCompiled(filters: CompiledFilters): Int =
+        if (filters.isEmpty) airports.size else airports.count { filters.matches(it) }
 
     /**
      * Checks if an airport has scheduled commercial service.
@@ -865,74 +893,6 @@ class AirportData {
             4 -> icaoIndex[trimmed]?.firstOrNull()?.let { airports[it] }
             else -> null
         }
-    }
-
-    /**
-     * Applies filter criteria to a sequence of airports.
-     */
-    private fun applyFilters(
-        candidates: Sequence<Airport>,
-        filters: Map<String, Any>
-    ): Sequence<Airport> {
-        var result = candidates
-
-        filters["country_code"]?.let { value ->
-            val cc = value.toString().trim().uppercase()
-            result = result.filter { it.countryCode.equals(cc, ignoreCase = true) }
-        }
-
-        filters["continent"]?.let { value ->
-            val cont = value.toString().trim().uppercase()
-            result = result.filter { it.continent.equals(cont, ignoreCase = true) }
-        }
-
-        filters["type"]?.let { value ->
-            val typeStr = value.toString().trim().lowercase()
-            if (typeStr == "airport") {
-                result = result.filter {
-                    it.type.lowercase().contains("airport")
-                }
-            } else {
-                result = result.filter { it.type.equals(typeStr, ignoreCase = true) }
-            }
-        }
-
-        filters["has_scheduled_service"]?.let { value ->
-            val scheduled = when (value) {
-                is Boolean -> value
-                is String -> value.equals("true", ignoreCase = true)
-                else -> false
-            }
-            result = result.filter { it.hasScheduledService == scheduled }
-        }
-
-        filters["min_runway_ft"]?.let { value ->
-            val minRunway = when (value) {
-                is Int -> value
-                is Long -> value.toInt()
-                is Double -> value.toInt()
-                is String -> value.toIntOrNull() ?: 0
-                else -> 0
-            }
-            result = result.filter { (it.runwayLength ?: 0) >= minRunway }
-        }
-
-        filters["city"]?.let { value ->
-            val city = value.toString()
-            result = result.filter { it.city == city }
-        }
-
-        filters["city_code"]?.let { value ->
-            val code = value.toString().trim()
-            result = result.filter { it.cityCode.equals(code, ignoreCase = true) }
-        }
-
-        filters["faa_code"]?.let { value ->
-            val code = value.toString().trim()
-            result = result.filter { it.faaCode.equals(code, ignoreCase = true) }
-        }
-
-        return result
     }
 
     /**

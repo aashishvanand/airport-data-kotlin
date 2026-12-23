@@ -146,14 +146,14 @@ class AirportDataTest {
 
     @Test
     fun `should find airports with multiple matching criteria`() {
-        val airports = airportData.findAirports(mapOf("country_code" to "GB", "type" to "airport"))
+        val airports = airportData.findAirports(AirportFilters(countryCode = "GB", type = "airport"))
         assertTrue(airports.all { it.countryCode == "GB" && it.type.lowercase() == "airport" || it.type.contains("airport") })
     }
 
     @Test
     fun `should filter by scheduled service availability`() {
-        val airportsWithService = airportData.findAirports(mapOf("has_scheduled_service" to true))
-        val airportsWithoutService = airportData.findAirports(mapOf("has_scheduled_service" to false))
+        val airportsWithService = airportData.findAirports(AirportFilters(hasScheduledService = true))
+        val airportsWithoutService = airportData.findAirports(AirportFilters(hasScheduledService = false))
 
         assertTrue(airportsWithService.size + airportsWithoutService.size > 0)
 
@@ -361,7 +361,7 @@ class AirportDataTest {
     @Test
     fun `should find nearest airport to coordinates`() {
         val nearest = airportData.findNearestAirport(1.35019, 103.994003)
-        assertNotNull(nearest.distance)
+        assertNotNull(nearest)
         assertEquals("SIN", nearest.iata)
         assertTrue(nearest.distance < 2) // Very close to Changi
     }
@@ -370,7 +370,7 @@ class AirportDataTest {
     fun `should find nearest airport with type filter`() {
         val nearest = airportData.findNearestAirport(
             51.5074, -0.1278,
-            mapOf("type" to "large_airport")
+            AirportFilters(type = "large_airport")
         )
         assertNotNull(nearest)
         assertEquals("large_airport", nearest.type)
@@ -381,7 +381,7 @@ class AirportDataTest {
     fun `should find nearest airport with type and country filters`() {
         val nearest = airportData.findNearestAirport(
             40.7128, -74.0060,
-            mapOf("type" to "large_airport", "country_code" to "US")
+            AirportFilters(type = "large_airport", countryCode = "US")
         )
         assertNotNull(nearest)
         assertTrue(nearest.distance >= 0)
@@ -451,7 +451,7 @@ class AirportDataTest {
 
     @Test
     fun `should return count with type filter`() {
-        val largeCount = airportData.getAirportCount(mapOf("type" to "large_airport"))
+        val largeCount = airportData.getAirportCount(AirportFilters(type = "large_airport"))
         val totalCount = airportData.getAirportCount()
         assertTrue(largeCount > 0)
         assertTrue(largeCount < totalCount)
@@ -459,14 +459,14 @@ class AirportDataTest {
 
     @Test
     fun `should return count with country filter`() {
-        val usCount = airportData.getAirportCount(mapOf("country_code" to "US"))
+        val usCount = airportData.getAirportCount(AirportFilters(countryCode = "US"))
         assertTrue(usCount > 1000)
     }
 
     @Test
     fun `should return count with multiple filters`() {
         val count = airportData.getAirportCount(
-            mapOf("country_code" to "US", "type" to "large_airport")
+            AirportFilters(countryCode = "US", type = "large_airport")
         )
         assertTrue(count > 0)
         assertTrue(count < 200)
