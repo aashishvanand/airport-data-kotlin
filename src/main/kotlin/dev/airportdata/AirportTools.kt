@@ -15,9 +15,15 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.OffsetDateTime
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeFormatterBuilder
 import java.time.format.DateTimeParseException
 import java.time.format.FormatStyle
+import java.time.format.ResolverStyle
 import java.util.Locale
 import kotlin.math.floor
 
@@ -69,6 +75,18 @@ private fun JsonElement.toPlainValue(): Any? = when (this) {
 
 internal object AirportToolExecutor {
     private const val MAX_STRING_LENGTH = 1000
+
+    private val DATE_FORMAT: DateTimeFormatter =
+        DateTimeFormatterBuilder()
+            .parseCaseInsensitive()
+            .append(DateTimeFormatter.ISO_LOCAL_DATE)
+            .optionalStart()
+            .appendLiteral('T')
+            .append(DateTimeFormatter.ISO_LOCAL_TIME)
+            .optionalStart()
+            .appendOffsetId()
+            .toFormatter(Locale.ROOT)
+            .withResolverStyle(ResolverStyle.STRICT)
 
     private val schemasByName: Map<String, ToolDefinition> by lazy {
         airportTools.associateBy { it.name }
@@ -236,12 +254,21 @@ internal object AirportToolExecutor {
         return picked
     }
 
+    /**
+     * Parses an ISO 8601 date-time, or a date alone (midnight). Values without an offset are
+     * read as UTC, so the result does not depend on the machine's time zone.
+     */
     private fun parseInstant(value: String?): Instant {
         if (value == null) return Instant.now()
-        return try {
-            OffsetDateTime.parse(value).toInstant()
+        val parsed = try {
+            DATE_FORMAT.parseBest(value.trim(), OffsetDateTime::from, LocalDateTime::from, LocalDate::from)
         } catch (e: DateTimeParseException) {
-            throw AirportDataException("Invalid date: '$value'. Expected an ISO 8601 date-time.")
+            throw AirportDataException("Invalid date: '$value'. Expected an ISO 8601 date or date-time.")
+        }
+        return when (parsed) {
+            is OffsetDateTime -> parsed.toInstant()
+            is LocalDateTime -> parsed.toInstant(ZoneOffset.UTC)
+            else -> (parsed as LocalDate).atStartOfDay(ZoneOffset.UTC).toInstant()
         }
     }
 

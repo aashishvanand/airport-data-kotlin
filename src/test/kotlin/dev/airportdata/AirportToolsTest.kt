@@ -194,4 +194,18 @@ class AirportToolsTest {
         val jsonArgs = Json.parseToJsonElement("""{"code":"JFK","date":null}""").jsonObject
         assertNotNull(airportData.executeTool("getUtcOffset", jsonArgs))
     }
+
+    @Test
+    fun `dates without a time or offset are read as UTC`() {
+        fun format(date: String) =
+            airportData.executeTool("formatAirportTime", mapOf("code" to "NRT", "date" to date))
+
+        val midnightUtc = format("2026-07-01T00:00:00Z")
+        for (date in listOf("2026-07-01", "2026-07-01T00:00:00", "2026-07-01T00:00", " 2026-07-01 ", "2026-07-01T02:00:00+02:00")) {
+            assertEquals(midnightUtc, format(date), date)
+        }
+        for (date in listOf("2026-02-30", "2026-07-01T25:00:00", "2026-07-01Z", "")) {
+            assertFailsWith<AirportDataException>(date) { format(date) }
+        }
+    }
 }

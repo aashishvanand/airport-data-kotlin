@@ -197,4 +197,16 @@ class AirportFiltersTest {
         assertTrue(missingRunway.isNotEmpty())
         assertTrue(missingRunway.all { it.runwayLength == null })
     }
+
+    @Test
+    fun `mutating an unfiltered result does not affect the dataset`() {
+        val data = AirportData()
+        val total = data.getAirportCount()
+
+        @Suppress("UNCHECKED_CAST")
+        (data.findAirports() as MutableList<Airport>).clear()
+
+        assertEquals(total, data.getAirportCount())
+        assertEquals("LHR", data.getAirportByIata("LHR").single().iata)
+    }
 }

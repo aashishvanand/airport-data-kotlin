@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Changes follow [airport-data-js](https://github.com/aashishvanand/airport-data-js/blob/main/CHANGELOG.md), which this library ports.
 
+## [Unreleased]
+
+### 🆕 New Features
+
+- **Typed `AirportFilters`** (with a Java builder) for `findAirports`, `findNearestAirport` and `getAirportCount`, covering every airport-data-js filter, including `time` with retired time zone spellings.
+- **LLM tools**: `airportTools` has JSON Schema definitions of 28 functions, the same as airport-data-js, and `executeTool` validates and runs a tool call by name.
+
+### ⚠️ Breaking Changes
+
+- `findNearestAirport` returns `null` instead of throwing when no airport matches, so its return type is now `NearestAirportResult?`.
+- Map filters are deprecated and now reject unknown keys and invalid value types, which used to be ignored or coerced.
+- Kotlin code compiled against 1.2.0 that omits the `filters` argument of `findNearestAirport` or `getAirportCount` must be recompiled.
+
+### 🐛 Fixes
+
+- `findNearestAirport` rejects `NaN` coordinates.
+
 ## [1.2.0] - 2026-12-04
 
 Brings the library in line with airport-data-js 4.1.0, 4.1.1 and the fixes after them, on the same dataset (18,765 airports).
