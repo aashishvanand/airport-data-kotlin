@@ -12,7 +12,7 @@ The library is published to Maven Central as `dev.airportdata:airport-data`. It 
 
 ```kotlin
 dependencies {
-    implementation("dev.airportdata:airport-data:1.2.0")
+    implementation("dev.airportdata:airport-data:2.0.0")
 }
 ```
 
@@ -20,7 +20,7 @@ dependencies {
 
 ```groovy
 dependencies {
-    implementation 'dev.airportdata:airport-data:1.2.0'
+    implementation 'dev.airportdata:airport-data:2.0.0'
 }
 ```
 
@@ -30,11 +30,23 @@ dependencies {
 <dependency>
     <groupId>dev.airportdata</groupId>
     <artifactId>airport-data</artifactId>
-    <version>1.2.0</version>
+    <version>2.0.0</version>
 </dependency>
 ```
 
 The dataset (~18,800 airports) ships inside the JAR as a gzip-compressed resource; no network access is needed at runtime.
+
+### Lite version
+
+`dev.airportdata:airport-data-lite` has the same API in a JAR less than half the size (about 0.7 MB instead of 1.5 MB), which suits Android apps. Like `airport-data-js/lite`, it contains only airports with an IATA code (about 10,200), rounds coordinates to 4 decimals, and leaves out the website, Wikipedia and flight tracking links, so every link from `getAirportLinks` is `null`.
+
+```kotlin
+dependencies {
+    implementation("dev.airportdata:airport-data-lite:2.0.0")
+}
+```
+
+Use one of the two, not both: they contain the same classes. Gradle reports a conflict if both end up in a build; Maven does not.
 
 ## Features
 
@@ -45,7 +57,7 @@ The dataset (~18,800 airports) ships inside the JAR as a gzip-compressed resourc
 - 📍 Geographic proximity search with customizable radius
 - 🔗 External links to Wikipedia, airport websites, and flight tracking services
 - 📏 Distance calculation between airports
-- 🏷️ Filter by airport type (large_airport, medium_airport, small_airport, heliport, seaplane_base)
+- 🏷️ Filter by airport type (large_airport, medium_airport, small_airport, heliport, seaplane_base, closed)
 - 🕒 Timezone-based airport lookup
 - 💡 Autocomplete suggestions for search interfaces
 - 🎯 Advanced multi-criteria filtering
@@ -112,7 +124,7 @@ val nearby = airportData.findNearbyAirports(1.35019, 103.994003, 50.0)
 println(nearby) // Airports near Singapore Changi
 ```
 
-Create one `AirportData` instance and reuse it: the dataset is loaded and indexed lazily on first use and shared by all calls. All functions are synchronous.
+The dataset is loaded and indexed on first use, then shared by every `AirportData` instance in the process, so creating more than one costs nothing. All functions are synchronous.
 
 ### Java
 
@@ -182,7 +194,7 @@ Each `AirportSearchResult` has the `airport`, a relevance `score` (only meaningf
 Queries are matched against Latin-script, ASCII-folded names, so accented and non-decomposing letters work (`Zürich`, `Tromsø`). Non-Latin queries (e.g. `東京`) are not transliterated and return no results.
 
 #### `getAirportsByCity(city: String): List<Airport>`
-Airports whose city matches (case- and accent-insensitive), major airports first. Qualified municipalities match their base name ("Paris (Orly, Val-de-Marne)" matches "Paris").
+Airports whose city matches (case- and accent-insensitive, at most 100 characters), major airports first. Qualified municipalities match their base name ("Paris (Orly, Val-de-Marne)" matches "Paris").
 
 ```kotlin
 val airports = airportData.getAirportsByCity("London")
@@ -247,7 +259,7 @@ airportData.formatAirportTime("SIN", Instant.parse("2026-11-13T10:30:00Z"), patt
 
 ### Geographic Functions
 
-#### `findNearbyAirports(lat: Double, lon: Double, radiusKm: Double, limit: Int? = null): List<Airport>`
+#### `findNearbyAirports(lat: Double, lon: Double, radiusKm: Double = 100.0, limit: Int? = null): List<Airport>`
 Finds airports within a specified radius of given coordinates, nearest first.
 
 ```kotlin
@@ -258,7 +270,7 @@ val nearby = airportData.findNearbyAirports(51.5074, -0.1278, 100.0)
 val closest = airportData.findNearbyAirports(51.5074, -0.1278, 100.0, limit = 5)
 ```
 
-#### `findNearbyAirportsWithDistance(lat, lon, radiusKm, limit = null): List<NearestAirportResult>`
+#### `findNearbyAirportsWithDistance(lat, lon, radiusKm = 100.0, limit = null): List<NearestAirportResult>`
 Same as `findNearbyAirports`, but each result also carries its `distance` in kilometers.
 
 ```kotlin
@@ -298,7 +310,7 @@ Finds airports by their type.
 
 ```kotlin
 val largeAirports = airportData.getAirportsByType("large_airport")
-// Available types: large_airport, medium_airport, small_airport, heliport, seaplane_base
+// Available types: large_airport, medium_airport, small_airport, heliport, seaplane_base, closed
 
 // Optional limit
 val firstTen = airportData.getAirportsByType("large_airport", 10)
@@ -309,7 +321,7 @@ val allAirports = airportData.getAirportsByType("airport")
 ```
 
 #### `getAirportsByTimezone(timezone: String): List<Airport>`
-Finds all airports within a specific timezone. Former and current zone names are interchangeable (`Europe/Kiev` and `Europe/Kyiv` return the same airports).
+Finds all airports within a specific timezone. Former and current zone names are interchangeable (`Europe/Kiev` and `Europe/Kyiv` return the same airports). An unknown zone returns an empty list.
 
 ```kotlin
 val londonAirports = airportData.getAirportsByTimezone("Europe/London")
@@ -370,10 +382,10 @@ Gets comprehensive statistics about airports in a specific country.
 val stats = airportData.getAirportStatsByCountry("US")
 // CountryStats(
 //   total = 4405,
-//   byType = {small_airport=2795, large_airport=177, medium_airport=1363, seaplane_base=67, heliport=2, ...},
+//   byType = {small_airport=2795, large_airport=177, medium_airport=1363, seaplane_base=67, heliport=2, closed=1},
 //   withScheduledService = 1333,
-//   averageRunwayLength = 5036.03,
-//   averageElevation = 1283.99,
+//   averageRunwayLength = 4958.0,   // rounded to whole feet; airports without a runway length are left out
+//   averageElevation = 1284.0,
 //   timezones = [America/Adak, America/Anchorage, America/Chicago, ...]
 // )
 ```
@@ -388,7 +400,7 @@ val stats = airportData.getAirportStatsByContinent("AS")
 ```
 
 #### `getLargestAirportsByContinent(continentCode: String, limit: Int = 10, sortBy: String = "runway"): List<Airport>`
-Gets the largest airports on a continent by runway length or elevation.
+Gets the largest airports on a continent by runway length or elevation. `limit` is 1 to 1000 and `sortBy` is `"runway"` or `"elevation"`; anything else throws.
 
 ```kotlin
 // Get top 5 airports in Asia by runway length
@@ -401,7 +413,7 @@ val highAltitude = airportData.getLargestAirportsByContinent("SA", 10, "elevatio
 ### Bulk Operations
 
 #### `getMultipleAirports(codes: List<String>): List<Airport?>`
-Fetches multiple airports by their IATA or ICAO codes in one call.
+Fetches multiple airports by their IATA or ICAO codes in one call (maximum 500 codes).
 
 ```kotlin
 val airports = airportData.getMultipleAirports(listOf("SIN", "LHR", "JFK", "WSSS"))
@@ -409,7 +421,7 @@ val airports = airportData.getMultipleAirports(listOf("SIN", "LHR", "JFK", "WSSS
 ```
 
 #### `calculateDistanceMatrix(codes: List<String>): DistanceMatrix`
-Calculates distances between all pairs of airports in a list (minimum 2 codes).
+Calculates distances between all pairs of airports in a list (2 to 100 codes). If any codes are not found, it throws and the message lists them all.
 
 ```kotlin
 val matrix = airportData.calculateDistanceMatrix(listOf("SIN", "LHR", "JFK"))
@@ -428,7 +440,7 @@ val matrix = airportData.calculateDistanceMatrix(listOf("SIN", "LHR", "JFK"))
 ```
 
 #### `findNearestAirport(lat: Double, lon: Double, filters: AirportFilters = AirportFilters()): NearestAirportResult?`
-Finds the single nearest airport to given coordinates, optionally with filters (see `AirportFilters`). Returns `null` if no airports match.
+Finds the single nearest airport to given coordinates, optionally with filters (see `AirportFilters`). The distance is rounded to 2 decimals. Returns `null` if no airports match.
 
 ```kotlin
 // Find nearest airport to coordinates
@@ -442,7 +454,7 @@ val nearestHub = airportData.findNearestAirport(
 )
 ```
 
-`NearestAirportResult` exposes the wrapped `airport`, the `distance`, and shortcut properties such as `iata`, `icao`, `airportName`, `countryCode` and `latitude`/`longitude`.
+`NearestAirportResult` exposes the wrapped `airport`, the `distance`, and shortcut properties such as `iata`, `icao`, `airportName`, `city`, `countryCode` and `latitude`/`longitude`.
 
 ### Validation & Utilities
 
@@ -498,7 +510,7 @@ Unknown tool names and arguments that don't match the schema throw `AirportDataE
 
 ## Error Handling
 
-Functions throw `AirportDataException` for invalid input or when no data is found.
+Functions throw `AirportDataException` for invalid input. Lookups by code, country or continent also throw it when nothing is found; `search`, city, type, time zone and filter lookups return an empty list instead, and `findNearestAirport` returns `null`.
 
 ```kotlin
 import dev.airportdata.AirportDataException
@@ -647,7 +659,10 @@ cd airport-data-kotlin
 airport-data-kotlin/
 ├── src/main/kotlin/dev/airportdata/
 │   ├── AirportData.kt            # Main library API
+│   ├── AirportDataset.kt         # Shared dataset, indexes and distance search
 │   ├── Airport.kt                # Airport data class and serializers
+│   ├── AirportFilters.kt         # Typed filters
+│   ├── AirportTools.kt           # LLM tool definitions and dispatcher
 │   ├── AirportSearch.kt          # Ranked search, text normalization, SearchOptions
 │   ├── AirportLocalTime.kt       # Local time result class
 │   ├── AirportLinks.kt           # External links data class
@@ -657,25 +672,31 @@ airport-data-kotlin/
 ├── src/main/resources/
 │   └── airports.json.gz          # Compressed dataset (generated)
 ├── src/test/kotlin/dev/airportdata/
-│   ├── AirportDataTest.kt        # Test suite
-│   └── JsParityTest.kt           # Parity tests against airport-data-js
+│   ├── DatasetValidationTest.kt  # Checks every record in data/airports.json
+│   ├── JsParityTest.kt           # Parity tests against airport-data-js
+│   └── ...
+├── api/
+│   └── airport-data.api          # Public API dump, checked by the build
+├── scripts/                      # Data sync check and release notes
 └── data/
     └── airports.json             # Source dataset (synced from airport-data-js)
 ```
 
-`data/airports.json` is gzip-compressed by the `compressAirportData` Gradle task into `src/main/resources/airports.json.gz` and embedded in the JAR.
+`data/airports.json` is gzip-compressed by the `compressAirportData` Gradle task into `src/main/resources/airports.json.gz` and embedded in the JAR. `compressLiteAirportData` writes the smaller dataset of `airport-data-lite`.
 
 ### Development Workflow
 
 1. **Create a branch** from `main` for your changes
 2. **Make your changes** in `src/main/kotlin/dev/airportdata/` or `data/airports.json`
 3. **Add or update tests** in `src/test/kotlin/dev/airportdata/`
-4. **Run the build** to make sure everything passes: `./gradlew build`
+4. **Run the build** to make sure everything passes: `./gradlew build` (tests, lint, API check and coverage; `./gradlew ktlintFormat` fixes most lint errors)
 5. **Submit a pull request** against `main`
 
 ### Updating Airport Data
 
-The dataset is maintained in [airport-data-js](https://github.com/aashishvanand/airport-data-js). To update it here, copy that repo's `data/airports.json` into `data/`, run `./gradlew build` to regenerate the compressed resource and run the tests, then submit a pull request.
+The dataset is maintained in [airport-data-js](https://github.com/aashishvanand/airport-data-js). To update it here, copy that repo's `data/airports.json` into `data/`, run `./gradlew build` to regenerate the compressed resources, validate every record and run the tests, then submit a pull request.
+
+`scripts/check-data-drift.sh` shows whether the two copies differ. A [weekly workflow](.github/workflows/data-sync-check.yml) runs it and opens an issue when they do.
 
 ## Publishing a New Version
 

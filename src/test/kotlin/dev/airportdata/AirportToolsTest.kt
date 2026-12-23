@@ -62,14 +62,15 @@ class AirportToolsTest {
             assertNotNull(result, "Tool $name returned null")
         }
 
-        assertEquals(18765, airportData.executeTool("getAirportCount"))
+        assertEquals(18766, airportData.executeTool("getAirportCount"))
         assertEquals(11, airportData.executeTool("getAirportCount", mapOf("city_code" to "nyc")))
         assertEquals(true, airportData.executeTool("validateIataCode", mapOf("code" to "lhr")))
         assertEquals(true, airportData.executeTool("isAirportOperational", mapOf("code" to "SIN")))
         assertEquals(-4.0, airportData.executeTool("getUtcOffset", mapOf("code" to "JFK", "date" to "2026-07-01T12:00:00Z")))
         assertEquals(
             "Europe/Kyiv",
-            (airportData.executeTool("findNearestAirport", mapOf("lat" to 50.4501, "lon" to 30.5234, "time" to "Europe/Kiev")) as NearestAirportResult).time
+            airportData.executeTool("findNearestAirport", mapOf("lat" to 50.4501, "lon" to 30.5234, "time" to "Europe/Kiev"))
+                .let { (it as NearestAirportResult).time }
         )
         val nearby = airportData.executeTool("findNearbyAirports", mapOf("lat" to 51.5074, "lon" to -0.1278)) as List<Airport>
         assertTrue(nearby.any { it.iata == "LHR" })
@@ -102,6 +103,7 @@ class AirportToolsTest {
             put("query", "New York")
             put("limit", 3)
         }
+
         @Suppress("UNCHECKED_CAST")
         val results = airportData.executeTool("search", searchArgs) as List<AirportSearchResult>
         assertEquals(listOf("JFK", "EWR", "LGA"), results.map { it.airport.iata })
@@ -165,10 +167,12 @@ class AirportToolsTest {
         assertNotNull(airportData.executeTool("getLocalTime", mapOf("code" to "JFK", "date" to null)))
         assertEquals(
             "Nov 10, 2026, 9:00 AM",
-            (airportData.executeTool(
-                "formatAirportTime",
-                mapOf("code" to "NRT", "date" to "2026-11-10T00:00:00Z", "dateStyle" to null, "timeStyle" to null, "locale" to null)
-            ) as String).replace('\u202F', ' ')
+            (
+                airportData.executeTool(
+                    "formatAirportTime",
+                    mapOf("code" to "NRT", "date" to "2026-11-10T00:00:00Z", "dateStyle" to null, "timeStyle" to null, "locale" to null)
+                ) as String
+                ).replace('\u202F', ' ')
         )
         val nearby = airportData.executeTool(
             "findNearbyAirports",
@@ -183,7 +187,7 @@ class AirportToolsTest {
         assertEquals("JFK", searchResults.first().airport.iata)
 
         // Declared optional filter passed as null is treated as unset...
-        assertEquals(18765, airportData.executeTool("getAirportCount", mapOf("country_code" to null)))
+        assertEquals(18766, airportData.executeTool("getAirportCount", mapOf("country_code" to null)))
         assertNotNull(airportData.executeTool("findNearestAirport", mapOf("lat" to 1.35019, "lon" to 103.994003, "country_code" to null)))
         // ...while undeclared nullable filter keys still match missing values.
         val missingElev = airportData.executeTool("findAirports", mapOf("elevation_ft" to null)) as List<Airport>

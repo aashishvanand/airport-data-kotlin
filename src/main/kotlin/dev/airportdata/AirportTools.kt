@@ -73,6 +73,8 @@ private fun JsonElement.toPlainValue(): Any? = when (this) {
     is JsonObject -> toPlainMap()
 }
 
+private typealias ToolHandler = (AirportData, Map<String, Any?>) -> Any?
+
 internal object AirportToolExecutor {
     private const val MAX_STRING_LENGTH = 1000
 
@@ -94,7 +96,7 @@ internal object AirportToolExecutor {
 
     private val patternCache = java.util.concurrent.ConcurrentHashMap<String, Regex>()
 
-    private val dispatch: Map<String, (AirportData, Map<String, Any?>) -> Any?> = linkedMapOf(
+    private val dispatch: Map<String, ToolHandler> = linkedMapOf(
         "getAirportByIata" { api, args ->
             api.getAirportByIata(args["iataCode"] as String)
         },
@@ -222,8 +224,7 @@ internal object AirportToolExecutor {
         }
     )
 
-    private operator fun String.invoke(handler: (AirportData, Map<String, Any?>) -> Any?): Pair<String, (AirportData, Map<String, Any?>) -> Any?> =
-        this to handler
+    private operator fun String.invoke(handler: ToolHandler): Pair<String, ToolHandler> = this to handler
 
     fun execute(api: AirportData, name: String, args: Map<String, Any?>): Any? {
         val handler = dispatch[name]

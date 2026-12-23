@@ -23,6 +23,7 @@ class AirportFiltersTest {
     }
 
     @Test
+    @Suppress("DEPRECATION")
     fun `typed AirportFilters supports all airport fields`() {
         val lhr = airportData.getAirportByIata("LHR").first()
 

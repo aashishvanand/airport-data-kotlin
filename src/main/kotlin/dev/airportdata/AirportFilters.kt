@@ -334,6 +334,7 @@ internal data class CompiledFilters(
         if (icao != null && !candidate.icao.equals(icao, ignoreCase = true)) return false
         if (faaCode != null && !candidate.faaCode.equals(faaCode, ignoreCase = true)) return false
         if (time != null && tzKey(candidate.time) != time) return false
+        @Suppress("DEPRECATION")
         if (utc != null && candidate.utc != utc) return false
         if (countryCode != null && !candidate.countryCode.equals(countryCode, ignoreCase = true)) return false
         if (continent != null && !candidate.continent.equals(continent, ignoreCase = true)) return false

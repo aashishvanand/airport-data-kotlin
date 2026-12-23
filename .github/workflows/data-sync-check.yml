@@ -1,0 +1,48 @@
+name: Data sync check
+
+# Opens an issue when airport-data-js has newer data. It is scheduled rather than part of CI,
+# so new data there does not fail unrelated pull requests here.
+on:
+  schedule:
+    - cron: '17 4 * * 2'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compare with airport-data-js
+        id: drift
+        run: |
+          status=0
+          scripts/check-data-drift.sh > "$RUNNER_TEMP/drift.md" || status=$?
+          cat "$RUNNER_TEMP/drift.md" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -gt 1 ]; then exit "$status"; fi
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+
+      - name: Open or update the issue
+        if: steps.drift.outputs.status == '1'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: Sync airport data with airport-data-js
+        run: |
+          printf '\nSee "Updating Airport Data" in the README.\n' >> "$RUNNER_TEMP/drift.md"
+          number=$(gh issue list --state open --limit 200 --json number,title \
+            --jq 'map(select(.title == env.TITLE)) | .[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --body-file "$RUNNER_TEMP/drift.md"
+          else
+            gh issue create --title "$TITLE" --body-file "$RUNNER_TEMP/drift.md"
+          fi

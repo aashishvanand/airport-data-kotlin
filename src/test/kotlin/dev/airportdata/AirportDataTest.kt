@@ -147,7 +147,7 @@ class AirportDataTest {
     @Test
     fun `should find airports with multiple matching criteria`() {
         val airports = airportData.findAirports(AirportFilters(countryCode = "GB", type = "airport"))
-        assertTrue(airports.all { it.countryCode == "GB" && it.type.lowercase() == "airport" || it.type.contains("airport") })
+        assertTrue(airports.all { it.countryCode == "GB" && it.type.contains("airport") })
     }
 
     @Test

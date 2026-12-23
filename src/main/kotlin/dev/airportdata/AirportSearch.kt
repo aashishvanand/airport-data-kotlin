@@ -186,6 +186,7 @@ internal class SearchIndex(private val airports: List<Airport>) {
                 if (d > budget) maxEdits + 1 else d
             }
         }
+
         // Every query word must match a different name word; the edits add up and the total
         // must stay within the query's budget ("john f kenedy" -> John F. Kennedy, but not
         // "john john kenedy", which has one "john" too many). The cheapest assignment wins.
