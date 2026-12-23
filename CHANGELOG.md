@@ -46,6 +46,7 @@ Matches the input validation and limits of airport-data-js, on the airport-data-
 ### 🐛 Fixes
 
 - `calculateDistanceMatrix` lists every code that was not found, not only the first.
+- Distances between opposite points of the globe are no longer `NaN` in rare cases, which also left the airport out of nearby searches.
 
 ### 🗃️ Data
 

@@ -54,6 +54,20 @@ class AirportDatasetTest {
         assertTrue(data.getAirportsByTimezone("Asia/Singapore").isNotEmpty())
     }
 
+    @Test
+    fun `distance to the opposite point of the globe is a number`() {
+        fun oppositeLongitude(lon: Double) = if (lon > 0) lon - 180 else lon + 180
+        for (airport in airports) {
+            val (lat, lon) = airport.latitude to airport.longitude
+            val distance = AirportDataset.haversineKm(lat, lon, -lat, oppositeLongitude(lon))
+            assertEquals(20015.09, distance, 0.01, "${airport.iata}/${airport.icao}")
+        }
+        val sydney = AirportData().getAirportByIata("SYD").first()
+        val nearby = AirportData()
+            .findNearbyAirports(-sydney.latitude, oppositeLongitude(sydney.longitude), 20_100.0)
+        assertTrue(sydney in nearby)
+    }
+
     private val points: List<Pair<Double, Double>> = Random(42).let { random ->
         val edges = listOf(-90.0, -89.9, -45.0, 0.0, 45.0, 89.9, 90.0)
             .flatMap { lat -> listOf(-180.0, -179.99, 0.0, 179.99, 180.0).map { lat to it } }

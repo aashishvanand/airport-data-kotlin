@@ -169,7 +169,8 @@ internal class AirportDataset(load: () -> List<Airport>) {
             val dLon = Math.toRadians(lon2 - lon1)
             val a = sin(dLat / 2).pow(2) +
                 cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) * sin(dLon / 2).pow(2)
-            return EARTH_RADIUS_KM * 2 * atan2(sqrt(a), sqrt(1 - a))
+            // Rounding can push `a` just above 1 for opposite points, which would make the distance NaN.
+            return EARTH_RADIUS_KM * 2 * atan2(sqrt(a), sqrt((1 - a).coerceAtLeast(0.0)))
         }
     }
 }

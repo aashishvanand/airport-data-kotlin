@@ -89,7 +89,7 @@ abstract class CompressLiteAirportData : DefaultTask() {
                 }
             }
         val output = outputDirectory.file("airports.json.gz").get().asFile
-        GZIPOutputStream(output.outputStream()).use { it.write(JsonOutput.toJson(lite).toByteArray()) }
+        GZIPOutputStream(output.outputStream()).use { it.write(JsonOutput.toJson(lite).toByteArray(Charsets.UTF_8)) }
         logger.lifecycle("Wrote ${lite.size} airports to ${output.name} (${output.length()} bytes)")
     }
 }
