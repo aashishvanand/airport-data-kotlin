@@ -1,0 +1,498 @@
+public final class dev/airportdata/Airport {
+	public static final field Companion Ldev/airportdata/Airport$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;DDLjava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;DDLjava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/lang/Integer;
+	public final fun component11 ()Ljava/lang/String;
+	public final fun component12 ()Ljava/lang/String;
+	public final fun component13 ()Ljava/lang/String;
+	public final fun component14 ()Ljava/lang/String;
+	public final fun component15 ()Ljava/lang/Integer;
+	public final fun component16 ()Ljava/lang/String;
+	public final fun component17 ()Ljava/lang/String;
+	public final fun component18 ()Ljava/lang/String;
+	public final fun component19 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component20 ()Ljava/lang/String;
+	public final fun component21 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/Double;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()D
+	public final fun component9 ()D
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;DDLjava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/airportdata/Airport;
+	public static synthetic fun copy$default (Ldev/airportdata/Airport;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;DDLjava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/airportdata/Airport;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAirport ()Ljava/lang/String;
+	public final fun getCity ()Ljava/lang/String;
+	public final fun getCityCode ()Ljava/lang/String;
+	public final fun getContinent ()Ljava/lang/String;
+	public final fun getCountryCode ()Ljava/lang/String;
+	public final fun getElevationFt ()Ljava/lang/Integer;
+	public final fun getFaaCode ()Ljava/lang/String;
+	public final fun getFlightawareUrl ()Ljava/lang/String;
+	public final fun getFlightradar24Url ()Ljava/lang/String;
+	public final fun getHasScheduledService ()Z
+	public final fun getIata ()Ljava/lang/String;
+	public final fun getIcao ()Ljava/lang/String;
+	public final fun getLatitude ()D
+	public final fun getLongitude ()D
+	public final fun getRadarboxUrl ()Ljava/lang/String;
+	public final fun getRunwayLength ()Ljava/lang/Integer;
+	public final fun getScheduledService ()Ljava/lang/String;
+	public final fun getTime ()Ljava/lang/String;
+	public final fun getType ()Ljava/lang/String;
+	public final fun getUtc ()Ljava/lang/Double;
+	public final fun getWebsite ()Ljava/lang/String;
+	public final fun getWikipedia ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/airportdata/Airport$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/airportdata/Airport$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/airportdata/Airport;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/airportdata/Airport;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/airportdata/Airport$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/airportdata/AirportData {
+	public static final field Companion Ldev/airportdata/AirportData$Companion;
+	public final fun calculateDistance (Ljava/lang/String;Ljava/lang/String;)D
+	public final fun calculateDistanceMatrix (Ljava/util/List;)Ldev/airportdata/DistanceMatrix;
+	public final fun executeTool (Ljava/lang/String;)Ljava/lang/Object;
+	public final fun executeTool (Ljava/lang/String;Ljava/util/Map;)Ljava/lang/Object;
+	public final fun executeTool (Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;)Ljava/lang/Object;
+	public static synthetic fun executeTool$default (Ldev/airportdata/AirportData;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun findAirports ()Ljava/util/List;
+	public final fun findAirports (Ldev/airportdata/AirportFilters;)Ljava/util/List;
+	public final fun findAirports (Ljava/util/Map;)Ljava/util/List;
+	public static synthetic fun findAirports$default (Ldev/airportdata/AirportData;Ldev/airportdata/AirportFilters;ILjava/lang/Object;)Ljava/util/List;
+	public final fun findNearbyAirports (DD)Ljava/util/List;
+	public final fun findNearbyAirports (DDD)Ljava/util/List;
+	public final fun findNearbyAirports (DDDLjava/lang/Integer;)Ljava/util/List;
+	public static synthetic fun findNearbyAirports$default (Ldev/airportdata/AirportData;DDDLjava/lang/Integer;ILjava/lang/Object;)Ljava/util/List;
+	public final fun findNearbyAirportsWithDistance (DD)Ljava/util/List;
+	public final fun findNearbyAirportsWithDistance (DDD)Ljava/util/List;
+	public final fun findNearbyAirportsWithDistance (DDDLjava/lang/Integer;)Ljava/util/List;
+	public static synthetic fun findNearbyAirportsWithDistance$default (Ldev/airportdata/AirportData;DDDLjava/lang/Integer;ILjava/lang/Object;)Ljava/util/List;
+	public final fun findNearestAirport (DD)Ldev/airportdata/NearestAirportResult;
+	public final fun findNearestAirport (DDLdev/airportdata/AirportFilters;)Ldev/airportdata/NearestAirportResult;
+	public final fun findNearestAirport (DDLjava/util/Map;)Ldev/airportdata/NearestAirportResult;
+	public static synthetic fun findNearestAirport$default (Ldev/airportdata/AirportData;DDLdev/airportdata/AirportFilters;ILjava/lang/Object;)Ldev/airportdata/NearestAirportResult;
+	public final fun formatAirportTime (Ljava/lang/String;)Ljava/lang/String;
+	public final fun formatAirportTime (Ljava/lang/String;Ljava/time/Instant;)Ljava/lang/String;
+	public final fun formatAirportTime (Ljava/lang/String;Ljava/time/Instant;Ljava/util/Locale;)Ljava/lang/String;
+	public final fun formatAirportTime (Ljava/lang/String;Ljava/time/Instant;Ljava/util/Locale;Ljava/time/format/FormatStyle;)Ljava/lang/String;
+	public final fun formatAirportTime (Ljava/lang/String;Ljava/time/Instant;Ljava/util/Locale;Ljava/time/format/FormatStyle;Ljava/time/format/FormatStyle;)Ljava/lang/String;
+	public final fun formatAirportTime (Ljava/lang/String;Ljava/time/Instant;Ljava/util/Locale;Ljava/time/format/FormatStyle;Ljava/time/format/FormatStyle;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun formatAirportTime$default (Ldev/airportdata/AirportData;Ljava/lang/String;Ljava/time/Instant;Ljava/util/Locale;Ljava/time/format/FormatStyle;Ljava/time/format/FormatStyle;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun getAirportByContinent (Ljava/lang/String;)Ljava/util/List;
+	public final fun getAirportByCountryCode (Ljava/lang/String;)Ljava/util/List;
+	public final fun getAirportByIata (Ljava/lang/String;)Ljava/util/List;
+	public final fun getAirportByIcao (Ljava/lang/String;)Ljava/util/List;
+	public final fun getAirportCount ()I
+	public final fun getAirportCount (Ldev/airportdata/AirportFilters;)I
+	public final fun getAirportCount (Ljava/util/Map;)I
+	public static synthetic fun getAirportCount$default (Ldev/airportdata/AirportData;Ldev/airportdata/AirportFilters;ILjava/lang/Object;)I
+	public final fun getAirportLinks (Ljava/lang/String;)Ldev/airportdata/AirportLinks;
+	public final fun getAirportStatsByContinent (Ljava/lang/String;)Ldev/airportdata/ContinentStats;
+	public final fun getAirportStatsByCountry (Ljava/lang/String;)Ldev/airportdata/CountryStats;
+	public final fun getAirportsByCity (Ljava/lang/String;)Ljava/util/List;
+	public final fun getAirportsByCityCode (Ljava/lang/String;)Ljava/util/List;
+	public final fun getAirportsByTimezone (Ljava/lang/String;)Ljava/util/List;
+	public final fun getAirportsByType (Ljava/lang/String;)Ljava/util/List;
+	public final fun getAirportsByType (Ljava/lang/String;Ljava/lang/Integer;)Ljava/util/List;
+	public static synthetic fun getAirportsByType$default (Ldev/airportdata/AirportData;Ljava/lang/String;Ljava/lang/Integer;ILjava/lang/Object;)Ljava/util/List;
+	public final fun getAutocompleteSuggestions (Ljava/lang/String;)Ljava/util/List;
+	public final fun getLargestAirportsByContinent (Ljava/lang/String;)Ljava/util/List;
+	public final fun getLargestAirportsByContinent (Ljava/lang/String;I)Ljava/util/List;
+	public final fun getLargestAirportsByContinent (Ljava/lang/String;ILjava/lang/String;)Ljava/util/List;
+	public static synthetic fun getLargestAirportsByContinent$default (Ldev/airportdata/AirportData;Ljava/lang/String;ILjava/lang/String;ILjava/lang/Object;)Ljava/util/List;
+	public final fun getLocalTime (Ljava/lang/String;)Ldev/airportdata/AirportLocalTime;
+	public final fun getLocalTime (Ljava/lang/String;Ljava/time/Instant;)Ldev/airportdata/AirportLocalTime;
+	public static synthetic fun getLocalTime$default (Ldev/airportdata/AirportData;Ljava/lang/String;Ljava/time/Instant;ILjava/lang/Object;)Ldev/airportdata/AirportLocalTime;
+	public final fun getMultipleAirports (Ljava/util/List;)Ljava/util/List;
+	public final fun getUtcOffset (Ljava/lang/String;)D
+	public final fun getUtcOffset (Ljava/lang/String;Ljava/time/Instant;)D
+	public static synthetic fun getUtcOffset$default (Ldev/airportdata/AirportData;Ljava/lang/String;Ljava/time/Instant;ILjava/lang/Object;)D
+	public final fun isAirportOperational (Ljava/lang/String;)Z
+	public final fun search (Ljava/lang/String;)Ljava/util/List;
+	public final fun search (Ljava/lang/String;Ldev/airportdata/SearchOptions;)Ljava/util/List;
+	public static synthetic fun search$default (Ldev/airportdata/AirportData;Ljava/lang/String;Ldev/airportdata/SearchOptions;ILjava/lang/Object;)Ljava/util/List;
+	public final fun searchByName (Ljava/lang/String;)Ljava/util/List;
+	public final fun validateIataCode (Ljava/lang/String;)Z
+	public final fun validateIcaoCode (Ljava/lang/String;)Z
+}
+
+public final class dev/airportdata/AirportData$Companion {
+}
+
+public final class dev/airportdata/AirportDataException : java/lang/Exception {
+	public fun <init> (Ljava/lang/String;)V
+}
+
+public final class dev/airportdata/AirportFilters {
+	public static final field Companion Ldev/airportdata/AirportFilters$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/Double;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Integer;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Integer;Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Boolean;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Integer;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public static final fun builder ()Ldev/airportdata/AirportFilters$Builder;
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/lang/String;
+	public final fun component11 ()Ljava/lang/Double;
+	public final fun component12 ()Ljava/lang/Double;
+	public final fun component13 ()Ljava/lang/Integer;
+	public final fun component14 ()Ljava/lang/String;
+	public final fun component15 ()Ljava/lang/Boolean;
+	public final fun component16 ()Ljava/lang/String;
+	public final fun component17 ()Ljava/lang/String;
+	public final fun component18 ()Ljava/lang/Integer;
+	public final fun component19 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component20 ()Ljava/lang/String;
+	public final fun component21 ()Ljava/lang/String;
+	public final fun component22 ()Ljava/lang/Boolean;
+	public final fun component23 ()Ljava/lang/Integer;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/Double;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Integer;)Ldev/airportdata/AirportFilters;
+	public static synthetic fun copy$default (Ldev/airportdata/AirportFilters;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Integer;ILjava/lang/Object;)Ldev/airportdata/AirportFilters;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAirport ()Ljava/lang/String;
+	public final fun getCity ()Ljava/lang/String;
+	public final fun getCityCode ()Ljava/lang/String;
+	public final fun getContinent ()Ljava/lang/String;
+	public final fun getCountryCode ()Ljava/lang/String;
+	public final fun getElevationFt ()Ljava/lang/Integer;
+	public final fun getFaaCode ()Ljava/lang/String;
+	public final fun getFlightawareUrl ()Ljava/lang/String;
+	public final fun getFlightradar24Url ()Ljava/lang/String;
+	public final fun getHasScheduledService ()Ljava/lang/Boolean;
+	public final fun getIata ()Ljava/lang/String;
+	public final fun getIcao ()Ljava/lang/String;
+	public final fun getLatitude ()Ljava/lang/Double;
+	public final fun getLongitude ()Ljava/lang/Double;
+	public final fun getMinRunwayFt ()Ljava/lang/Integer;
+	public final fun getRadarboxUrl ()Ljava/lang/String;
+	public final fun getRunwayLength ()Ljava/lang/Integer;
+	public final fun getScheduledService ()Ljava/lang/Boolean;
+	public final fun getTime ()Ljava/lang/String;
+	public final fun getType ()Ljava/lang/String;
+	public final fun getUtc ()Ljava/lang/Double;
+	public final fun getWebsite ()Ljava/lang/String;
+	public final fun getWikipedia ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isEmpty ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/airportdata/AirportFilters$Builder {
+	public fun <init> ()V
+	public final fun airport (Ljava/lang/String;)Ldev/airportdata/AirportFilters$Builder;
+	public final fun build ()Ldev/airportdata/AirportFilters;
+	public final fun city (Ljava/lang/String;)Ldev/airportdata/AirportFilters$Builder;
+	public final fun cityCode (Ljava/lang/String;)Ldev/airportdata/AirportFilters$Builder;
+	public final fun continent (Ljava/lang/String;)Ldev/airportdata/AirportFilters$Builder;
+	public final fun countryCode (Ljava/lang/String;)Ldev/airportdata/AirportFilters$Builder;
+	public final fun elevationFt (Ljava/lang/Integer;)Ldev/airportdata/AirportFilters$Builder;
+	public final fun faaCode (Ljava/lang/String;)Ldev/airportdata/AirportFilters$Builder;
+	public final fun flightawareUrl (Ljava/lang/String;)Ldev/airportdata/AirportFilters$Builder;
+	public final fun flightradar24Url (Ljava/lang/String;)Ldev/airportdata/AirportFilters$Builder;
+	public final fun hasScheduledService (Ljava/lang/Boolean;)Ldev/airportdata/AirportFilters$Builder;
+	public final fun iata (Ljava/lang/String;)Ldev/airportdata/AirportFilters$Builder;
+	public final fun icao (Ljava/lang/String;)Ldev/airportdata/AirportFilters$Builder;
+	public final fun latitude (Ljava/lang/Double;)Ldev/airportdata/AirportFilters$Builder;
+	public final fun longitude (Ljava/lang/Double;)Ldev/airportdata/AirportFilters$Builder;
+	public final fun minRunwayFt (Ljava/lang/Integer;)Ldev/airportdata/AirportFilters$Builder;
+	public final fun radarboxUrl (Ljava/lang/String;)Ldev/airportdata/AirportFilters$Builder;
+	public final fun runwayLength (Ljava/lang/Integer;)Ldev/airportdata/AirportFilters$Builder;
+	public final fun scheduledService (Ljava/lang/Boolean;)Ldev/airportdata/AirportFilters$Builder;
+	public final fun time (Ljava/lang/String;)Ldev/airportdata/AirportFilters$Builder;
+	public final fun type (Ljava/lang/String;)Ldev/airportdata/AirportFilters$Builder;
+	public final fun utc (Ljava/lang/Double;)Ldev/airportdata/AirportFilters$Builder;
+	public final fun website (Ljava/lang/String;)Ldev/airportdata/AirportFilters$Builder;
+	public final fun wikipedia (Ljava/lang/String;)Ldev/airportdata/AirportFilters$Builder;
+}
+
+public final class dev/airportdata/AirportFilters$Companion {
+	public final fun builder ()Ldev/airportdata/AirportFilters$Builder;
+}
+
+public final class dev/airportdata/AirportInfo {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/airportdata/AirportInfo;
+	public static synthetic fun copy$default (Ldev/airportdata/AirportInfo;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/airportdata/AirportInfo;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCode ()Ljava/lang/String;
+	public final fun getIata ()Ljava/lang/String;
+	public final fun getIcao ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/airportdata/AirportLinks {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/airportdata/AirportLinks;
+	public static synthetic fun copy$default (Ldev/airportdata/AirportLinks;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/airportdata/AirportLinks;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFlightaware ()Ljava/lang/String;
+	public final fun getFlightradar24 ()Ljava/lang/String;
+	public final fun getRadarbox ()Ljava/lang/String;
+	public final fun getWebsite ()Ljava/lang/String;
+	public final fun getWikipedia ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/airportdata/AirportLocalTime {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;DLjava/lang/String;ZLjava/time/ZonedDateTime;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()D
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Z
+	public final fun component8 ()Ljava/time/ZonedDateTime;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;DLjava/lang/String;ZLjava/time/ZonedDateTime;)Ldev/airportdata/AirportLocalTime;
+	public static synthetic fun copy$default (Ldev/airportdata/AirportLocalTime;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;DLjava/lang/String;ZLjava/time/ZonedDateTime;ILjava/lang/Object;)Ldev/airportdata/AirportLocalTime;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDate ()Ljava/lang/String;
+	public final fun getIso ()Ljava/lang/String;
+	public final fun getLocal ()Ljava/time/ZonedDateTime;
+	public final fun getTime ()Ljava/lang/String;
+	public final fun getTimeZone ()Ljava/lang/String;
+	public final fun getUtcOffset ()D
+	public final fun getUtcOffsetString ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isDst ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/airportdata/AirportSearchResult {
+	public fun <init> (Ldev/airportdata/Airport;DLdev/airportdata/MatchType;)V
+	public final fun component1 ()Ldev/airportdata/Airport;
+	public final fun component2 ()D
+	public final fun component3 ()Ldev/airportdata/MatchType;
+	public final fun copy (Ldev/airportdata/Airport;DLdev/airportdata/MatchType;)Ldev/airportdata/AirportSearchResult;
+	public static synthetic fun copy$default (Ldev/airportdata/AirportSearchResult;Ldev/airportdata/Airport;DLdev/airportdata/MatchType;ILjava/lang/Object;)Ldev/airportdata/AirportSearchResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAirport ()Ldev/airportdata/Airport;
+	public final fun getMatchType ()Ldev/airportdata/MatchType;
+	public final fun getScore ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/airportdata/AirportToolsKt {
+	public static final fun getAirportTools ()Ljava/util/List;
+}
+
+public final class dev/airportdata/ContinentStats {
+	public fun <init> (ILjava/util/Map;Ljava/util/Map;IDDLjava/util/List;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/util/Map;
+	public final fun component3 ()Ljava/util/Map;
+	public final fun component4 ()I
+	public final fun component5 ()D
+	public final fun component6 ()D
+	public final fun component7 ()Ljava/util/List;
+	public final fun copy (ILjava/util/Map;Ljava/util/Map;IDDLjava/util/List;)Ldev/airportdata/ContinentStats;
+	public static synthetic fun copy$default (Ldev/airportdata/ContinentStats;ILjava/util/Map;Ljava/util/Map;IDDLjava/util/List;ILjava/lang/Object;)Ldev/airportdata/ContinentStats;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAverageElevation ()D
+	public final fun getAverageRunwayLength ()D
+	public final fun getByCountry ()Ljava/util/Map;
+	public final fun getByType ()Ljava/util/Map;
+	public final fun getTimezones ()Ljava/util/List;
+	public final fun getTotal ()I
+	public final fun getWithScheduledService ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/airportdata/CountryStats {
+	public fun <init> (ILjava/util/Map;IDDLjava/util/List;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/util/Map;
+	public final fun component3 ()I
+	public final fun component4 ()D
+	public final fun component5 ()D
+	public final fun component6 ()Ljava/util/List;
+	public final fun copy (ILjava/util/Map;IDDLjava/util/List;)Ldev/airportdata/CountryStats;
+	public static synthetic fun copy$default (Ldev/airportdata/CountryStats;ILjava/util/Map;IDDLjava/util/List;ILjava/lang/Object;)Ldev/airportdata/CountryStats;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAverageElevation ()D
+	public final fun getAverageRunwayLength ()D
+	public final fun getByType ()Ljava/util/Map;
+	public final fun getTimezones ()Ljava/util/List;
+	public final fun getTotal ()I
+	public final fun getWithScheduledService ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/airportdata/DistanceMatrix {
+	public fun <init> (Ljava/util/List;Ljava/util/Map;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/Map;
+	public final fun copy (Ljava/util/List;Ljava/util/Map;)Ldev/airportdata/DistanceMatrix;
+	public static synthetic fun copy$default (Ldev/airportdata/DistanceMatrix;Ljava/util/List;Ljava/util/Map;ILjava/lang/Object;)Ldev/airportdata/DistanceMatrix;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAirports ()Ljava/util/List;
+	public final fun getDistances ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/airportdata/MatchType : java/lang/Enum {
+	public static final field CITY Ldev/airportdata/MatchType;
+	public static final field CITY_CODE Ldev/airportdata/MatchType;
+	public static final field FUZZY Ldev/airportdata/MatchType;
+	public static final field IATA Ldev/airportdata/MatchType;
+	public static final field ICAO Ldev/airportdata/MatchType;
+	public static final field NAME Ldev/airportdata/MatchType;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getValue ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ldev/airportdata/MatchType;
+	public static fun values ()[Ldev/airportdata/MatchType;
+}
+
+public final class dev/airportdata/NearestAirportResult {
+	public fun <init> (Ldev/airportdata/Airport;D)V
+	public final fun component1 ()Ldev/airportdata/Airport;
+	public final fun component2 ()D
+	public final fun copy (Ldev/airportdata/Airport;D)Ldev/airportdata/NearestAirportResult;
+	public static synthetic fun copy$default (Ldev/airportdata/NearestAirportResult;Ldev/airportdata/Airport;DILjava/lang/Object;)Ldev/airportdata/NearestAirportResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAirport ()Ldev/airportdata/Airport;
+	public final fun getAirportName ()Ljava/lang/String;
+	public final fun getCity ()Ljava/lang/String;
+	public final fun getCityCode ()Ljava/lang/String;
+	public final fun getContinent ()Ljava/lang/String;
+	public final fun getCountryCode ()Ljava/lang/String;
+	public final fun getDistance ()D
+	public final fun getElevationFt ()Ljava/lang/Integer;
+	public final fun getFaaCode ()Ljava/lang/String;
+	public final fun getFlightawareUrl ()Ljava/lang/String;
+	public final fun getFlightradar24Url ()Ljava/lang/String;
+	public final fun getHasScheduledService ()Z
+	public final fun getIata ()Ljava/lang/String;
+	public final fun getIcao ()Ljava/lang/String;
+	public final fun getLatitude ()D
+	public final fun getLongitude ()D
+	public final fun getRadarboxUrl ()Ljava/lang/String;
+	public final fun getRunwayLength ()Ljava/lang/Integer;
+	public final fun getScheduledService ()Ljava/lang/String;
+	public final fun getTime ()Ljava/lang/String;
+	public final fun getType ()Ljava/lang/String;
+	public final fun getUtc ()Ljava/lang/Double;
+	public final fun getWebsite ()Ljava/lang/String;
+	public final fun getWikipedia ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/airportdata/SearchOptions {
+	public fun <init> ()V
+	public fun <init> (IZLjava/util/List;Ljava/lang/String;Z)V
+	public synthetic fun <init> (IZLjava/util/List;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()Z
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Z
+	public final fun copy (IZLjava/util/List;Ljava/lang/String;Z)Ldev/airportdata/SearchOptions;
+	public static synthetic fun copy$default (Ldev/airportdata/SearchOptions;IZLjava/util/List;Ljava/lang/String;ZILjava/lang/Object;)Ldev/airportdata/SearchOptions;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCountryCode ()Ljava/lang/String;
+	public final fun getFuzzy ()Z
+	public final fun getLimit ()I
+	public final fun getScheduledOnly ()Z
+	public final fun getTypes ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/airportdata/ToolDefinition {
+	public static final field Companion Ldev/airportdata/ToolDefinition$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Lkotlinx/serialization/json/JsonObject;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;)Ldev/airportdata/ToolDefinition;
+	public static synthetic fun copy$default (Ldev/airportdata/ToolDefinition;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;ILjava/lang/Object;)Ldev/airportdata/ToolDefinition;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getParameters ()Lkotlinx/serialization/json/JsonObject;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/airportdata/ToolDefinition$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/airportdata/ToolDefinition$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/airportdata/ToolDefinition;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/airportdata/ToolDefinition;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/airportdata/ToolDefinition$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
