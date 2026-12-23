@@ -58,7 +58,8 @@ jobs:
         with:
           fail-on-severity: high
 
-  # Gives Dependabot alerts the resolved Gradle dependencies, transitive ones included.
+  # Gives Dependabot alerts the dependencies that users of the library get, transitive ones included.
+  # Build tools such as ktlint are left out: Dependabot cannot update what they bundle.
   dependency-submission:
     name: Dependency submission
     if: github.event_name == 'push'
@@ -77,3 +78,5 @@ jobs:
           java-version: '21'
 
       - uses: gradle/actions/dependency-submission@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          dependency-graph-include-configurations: '^runtimeClasspath$'
