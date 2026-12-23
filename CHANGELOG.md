@@ -22,7 +22,7 @@ Matches the input validation and limits of airport-data-js, on the airport-data-
   - `getMultipleAirports` with more than 500 codes and `calculateDistanceMatrix` with more than 100.
   - `getAirportsByCity` with more than 100 characters, and `getAirportsByType` with a blank type.
   - `NaN` or infinite coordinates and radius.
-- `getAirportByIata` takes 3 letters and `getAirportByIcao` 4 letters or digits. Country and continent codes in the statistics functions must be 2 letters. Malformed codes already threw, now with a message about the format.
+- `getAirportByIata` takes 3 letters and `getAirportByIcao` 4 letters or digits. Country and continent codes in the statistics functions must be 2 letters. Malformed codes already threw, now with a message about the format. The one exception is `getAirportByIata("YR6")`, which returned a record whose code is not a valid IATA code: use `getAirportByIcao("CYR6")`.
 - Average runway length and elevation are rounded to whole feet, and runway lengths of 0 or less are left out.
 - Kotlin code compiled against 1.2.0 that omits the `filters` argument of `findNearestAirport` or `getAirportCount` must be recompiled.
 

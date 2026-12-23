@@ -116,4 +116,14 @@ git fetch origin
 git tag -a vX.Y.Z origin/release -m "Release vX.Y.Z: <summary>"
 git push origin vX.Y.Z
 ```
-Check https://repo1.maven.org/maven2/dev/airportdata/airport-data/maven-metadata.xml. It can take about 30 minutes to update.
+A tag delivers two artifacts to two registries plus a GitHub Release, and a green workflow does not prove that Central
+finished publishing. Check them all (Central can take about 30 minutes):
+```bash
+gh run list --workflow publish.yml --limit 1        # maven-central, github-packages and github-release all green
+for a in airport-data airport-data-lite; do
+  curl -sfI "https://repo1.maven.org/maven2/dev/airportdata/$a/X.Y.Z/$a-X.Y.Z.jar" >/dev/null && echo "$a ok" || echo "$a MISSING"
+done
+gh release view vX.Y.Z
+```
+If a job failed, use "Re-run failed jobs" rather than a new tag. If `maven-central` failed, first check
+https://central.sonatype.com/publishing/deployments: a version that is already there cannot be uploaded again.

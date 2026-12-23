@@ -108,12 +108,19 @@ class AirportDatasetTest {
             AirportFilters(icao = "", countryCode = "NL"),
             AirportFilters(type = ""),
             AirportFilters(countryCode = "ZZ"),
-            AirportFilters(minRunwayFt = 12000)
+            AirportFilters(minRunwayFt = 12000),
+            // Letters outside ASCII that match an ASCII one when case is ignored.
+            AirportFilters(iata = "s\u0130n"),
+            AirportFilters(icao = "\u212Ajfk"),
+            AirportFilters(countryCode = "\u0130n"),
+            AirportFilters(continent = "a\u017F"),
+            AirportFilters(type = "large_a\u0131rport")
         )) {
             val compiled = AirportFilters.compile(filters)
             assertEquals(airports.filter(compiled::matches), dataset.matching(compiled).toList(), "$filters")
         }
         assertTrue(AirportData().findAirports(AirportFilters(iata = "")).isNotEmpty())
+        assertEquals("SIN", AirportData().findAirports(AirportFilters(iata = "s\u0130n")).single().iata)
     }
 
     @Test

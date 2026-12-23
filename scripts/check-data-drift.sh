@@ -5,7 +5,7 @@
 set -euo pipefail
 ref="${1:-main}"
 url="https://raw.githubusercontent.com/aashishvanand/airport-data-js/$ref/data/airports.json"
-upstream=$(mktemp)
+upstream=$(mktemp) || exit 2
 trap 'rm -f "$upstream"' EXIT
 curl --fail --silent --show-error --location --retry 3 --max-time 120 --output "$upstream" "$url" || exit 2
 
@@ -18,6 +18,10 @@ try:
 except (OSError, ValueError) as error:
     print(f"Could not read a dataset: {error}", file=sys.stderr)
     sys.exit(2)
+for name, airports in (("data/airports.json", ours), ("airport-data-js", theirs)):
+    if not (isinstance(airports, list) and airports and all(isinstance(a, dict) for a in airports)):
+        print(f"{name} is not a list of airports.", file=sys.stderr)
+        sys.exit(2)
 if ours == theirs:
     print(f"data/airports.json matches airport-data-js@{sys.argv[3]} ({len(ours):,} airports).")
     sys.exit(0)
