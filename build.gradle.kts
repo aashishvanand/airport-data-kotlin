@@ -5,9 +5,9 @@ import java.math.RoundingMode
 import java.util.zip.GZIPOutputStream
 
 plugins {
-    kotlin("jvm") version "2.4.20"
-    kotlin("plugin.serialization") version "2.4.20"
-    id("org.jetbrains.kotlinx.kover") version "0.9.9"
+    kotlin("jvm") version "2.4.21"
+    kotlin("plugin.serialization") version "2.4.21"
+    id("org.jetbrains.kotlinx.kover") version "0.9.11"
     id("org.jlleitschuh.gradle.ktlint") version "15.0.1"
     id("maven-publish")
     id("signing")
@@ -22,7 +22,7 @@ repositories {
 
 dependencies {
     // api: ToolDefinition and executeTool have JsonObject in their signatures.
-    api("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
+    api("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
 
     testImplementation(kotlin("test"))
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
